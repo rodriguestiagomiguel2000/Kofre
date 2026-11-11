@@ -100,7 +100,7 @@ export default {
           },
           aspsp: { country: 'PT', name: bankName || 'Montepio' },
           psu_type: 'personal',
-          redirect_url: `${url.origin}/?tab=banks&enablebanking_callback=true`,
+          redirect_url: `${url.origin}/callback`,
           state: crypto.randomUUID(),
         },
       });
