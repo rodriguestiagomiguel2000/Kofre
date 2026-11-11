@@ -50,6 +50,8 @@ async function enableBankingJWT(env: Env): Promise<string | null> {
   return `${header}.${payload}.${b64url(sig)}`;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function ebFetch(env: Env, path: string, init: { method: string; body?: unknown }): Promise<Response> {
   let jwt: string | null;
   try {
@@ -89,19 +91,19 @@ export default {
     }
 
     if (pathname === '/api/enablebanking/auth' && request.method === 'POST') {
-      const { bankName } = (await request.json().catch(() => ({}))) as { bankName?: string };
+      const { bankName, state } = (await request.json().catch(() => ({}))) as { bankName?: string; state?: string };
       return ebFetch(env, '/auth', {
         method: 'POST',
         body: {
           access: {
             balances: true,
             transactions: true,
-            valid_until: new Date(Date.now() + 89 * 24 * 3600 * 1000).toISOString(),
+            valid_until: new Date(Date.now() + 89 * 24 * 3600 * 1000).toISOString().replace('Z', '+00:00'),
           },
           aspsp: { country: 'PT', name: bankName || 'Montepio' },
           psu_type: 'personal',
           redirect_url: `${url.origin}/callback`,
-          state: crypto.randomUUID(),
+          state: state && /^[\w-]{8,64}$/.test(state) ? state : crypto.randomUUID(),
         },
       });
     }
@@ -110,6 +112,32 @@ export default {
       const { code } = (await request.json().catch(() => ({}))) as { code?: string };
       if (!code) return json({ error: 'Code é obrigatório.' }, 400);
       return ebFetch(env, '/sessions', { method: 'POST', body: { code } });
+    }
+
+    // Saldos e movimentos de uma conta ligada (só leitura)
+    const acc = pathname.match(/^\/api\/enablebanking\/accounts\/([^/]+)\/(balances|transactions)$/);
+    if (acc && request.method === 'GET') {
+      const [, uid, kind] = acc;
+      if (!UUID.test(uid)) return json({ error: 'Conta inválida.' }, 400);
+      const qs = new URLSearchParams();
+      if (kind === 'transactions') {
+        const from = url.searchParams.get('date_from');
+        const key = url.searchParams.get('continuation_key');
+        if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) qs.set('date_from', from);
+        if (key) qs.set('continuation_key', key);
+      }
+      const q = qs.toString();
+      return ebFetch(env, `/accounts/${uid}/${kind}${q ? `?${q}` : ''}`, { method: 'GET' });
+    }
+
+    // O Enable Banking não aceita parâmetros no redirect URL registado, por isso
+    // o banco regressa a /callback?code=...&state=... e reencaminhamos para a app.
+    if (pathname === '/callback' && request.method === 'GET') {
+      const target = new URL('/', url.origin);
+      target.searchParams.set('tab', 'banks');
+      target.searchParams.set('enablebanking_callback', 'true');
+      for (const [k, v] of url.searchParams) target.searchParams.set(k, v);
+      return Response.redirect(target.toString(), 302);
     }
 
     // Sincronização entre aparelhos: fase 2 (D1 + login). Até lá, indisponível.

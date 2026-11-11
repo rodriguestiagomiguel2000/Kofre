@@ -12,6 +12,7 @@ export interface BankAccount {
   color: string;
   isLinkedToBank: boolean;
   lastSyncedAt?: string;
+  externalId?: string; // id da conta no Enable Banking (uid)
 }
 
 export interface SavingsAccount {

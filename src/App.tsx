@@ -23,6 +23,7 @@ import {
   TransactionType,
 } from './types/finance';
 import { StorageService } from './services/storage';
+import { EnableBanking, EBSession, mapTransactions, sessionToAccounts, sessionToConnection } from './services/enableBanking';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('overview');
@@ -361,14 +362,84 @@ export default function App() {
     }
   };
 
+  // Ligar ao banco (redireciona para a autorização no banco)
+  const handleConnectBank = async (bankName: string) => {
+    try {
+      await EnableBanking.startLinking(bankName);
+    } catch (e: any) {
+      showToast(e?.message || 'Não foi possível iniciar a ligação ao banco.');
+    }
+  };
+
+  // Lê saldos e movimentos das contas ligadas e junta-os sem duplicar
+  const syncSession = async (session: EBSession, existingAccounts: BankAccount[]) => {
+    setIsSyncing(true);
+    try {
+      const linked = sessionToAccounts(session, existingAccounts);
+      const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+      const newTx: Transaction[] = [];
+      const updated: BankAccount[] = [];
+      const now = new Date().toISOString();
+
+      for (const acc of linked) {
+        const balance = await EnableBanking.fetchBalance(acc.externalId!);
+        const raw = await EnableBanking.fetchTransactions(acc.externalId!, since);
+        newTx.push(...mapTransactions(raw, acc.id, acc.externalId!));
+        updated.push({ ...acc, balance: balance ?? acc.balance, lastSyncedAt: now });
+      }
+
+      setBankAccounts((prev) => {
+        const others = prev.filter((a) => !updated.some((u) => u.externalId && u.externalId === a.externalId));
+        return [...others, ...updated];
+      });
+      let added = 0;
+      setTransactions((prev) => {
+        const known = new Set(prev.map((t) => t.bankReference).filter(Boolean));
+        const fresh = newTx.filter((t) => !known.has(t.bankReference));
+        added = fresh.length;
+        return [...fresh, ...prev];
+      });
+      setConnections((prev) => [...prev.filter((c) => c.bankId !== 'montepio'), sessionToConnection(session, now)]);
+      showToast(`Sincronizado: ${updated.length} conta(s) e movimentos dos últimos 90 dias.`);
+    } catch (e: any) {
+      showToast(e?.message || 'Erro ao sincronizar com o banco.');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Regresso do banco (?enablebanking_callback=true&code=...)
+  useEffect(() => {
+    const cb = EnableBanking.readCallback();
+    if (!cb) return;
+    setActiveTab('banks');
+    if ('error' in cb) {
+      showToast(`Autorização cancelada: ${cb.error}`);
+      return;
+    }
+    (async () => {
+      try {
+        const session = await EnableBanking.completeLinking(cb.code, cb.state);
+        await syncSession(session, StorageService.getBankAccounts());
+      } catch (e: any) {
+        showToast(e?.message || 'Não foi possível concluir a ligação ao banco.');
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Sincronizar bancos
   const handleSyncAllBanks = () => {
-    const linkedCount = bankAccounts.filter((a) => a.isLinkedToBank).length;
-    if (linkedCount === 0) {
-      showToast('Sem bancos ligados via API. Utiliza "Importar Extrato (CSV)" para carregar movimentos reais.');
-    } else {
-      showToast('A verificar atualizações com o servidor...');
+    const session = EnableBanking.getSession();
+    if (!session) {
+      showToast('Sem banco ligado. Liga o Montepio no separador Contas ou importa um extrato CSV.');
+      return;
     }
+    if (new Date(session.validUntil).getTime() < Date.now()) {
+      showToast('A autorização do banco expirou. Volta a ligar o banco.');
+      return;
+    }
+    void syncSession(session, bankAccounts);
   };
 
   return (
@@ -447,6 +518,7 @@ export default function App() {
             connections={connections}
             onAddManualAccount={handleAddManualAccount}
             onImportTransactions={handleImportTransactions}
+            onConnectBank={handleConnectBank}
             onCloudSyncPush={handleCloudSyncPush}
             onCloudSyncPull={handleCloudSyncPull}
             isSyncing={isSyncing}

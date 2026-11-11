@@ -105,7 +105,7 @@ export const SUPPORTED_BANKS: SupportedBank[] = [
 
 // Heuristic keyword matcher for Portuguese bank statements
 export function detectCategory(description: string): string {
-  const desc = description.toLowerCase();
+  const desc = description.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
   // Supermarket & Food
   if (

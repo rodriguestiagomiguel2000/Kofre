@@ -21,6 +21,7 @@ interface BankConnectionHubProps {
   connections: BankSyncConnection[];
   onAddManualAccount: (account: Omit<BankAccount, 'id'>) => void;
   onImportTransactions: (transactions: any[], accountId: string) => void;
+  onConnectBank?: (bankName: string) => void;
   onCloudSyncPush?: (code: string) => Promise<boolean>;
   onCloudSyncPull?: (code: string) => Promise<boolean>;
   onResetAllData?: () => void;
@@ -32,6 +33,7 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
   connections,
   onAddManualAccount,
   onImportTransactions,
+  onConnectBank,
   onCloudSyncPush,
   onCloudSyncPull,
   onResetAllData,
@@ -398,12 +400,34 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
             </p>
           </div>
           <span className="text-[11px] font-medium text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20 shrink-0 self-start sm:self-auto">
-            {serverApiConfigured ? 'API Configurada no Servidor' : 'Em breve / Configuração Servidor'}
+            {serverApiConfigured ? 'Montepio disponível' : 'Em breve / Configuração Servidor'}
           </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          {SUPPORTED_BANKS.map((bank) => (
+          {SUPPORTED_BANKS.map((bank) => {
+            const canConnect = bank.id === 'montepio' && serverApiConfigured && !!onConnectBank;
+            if (canConnect) {
+              return (
+                <button
+                  key={bank.id}
+                  onClick={() => onConnectBank!('Montepio')}
+                  className="flex flex-col items-center justify-center p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/5 text-center hover:bg-emerald-500/10 transition min-h-[120px]"
+                >
+                  <div
+                    className="flex h-11 w-11 items-center justify-center rounded-xl font-bold text-xs mb-2.5"
+                    style={{ backgroundColor: bank.logoBg, color: bank.logoText }}
+                  >
+                    {bank.shortName.substring(0, 3)}
+                  </div>
+                  <span className="text-xs font-medium text-slate-100 line-clamp-1">{bank.name}</span>
+                  <span className="text-[10px] font-semibold text-emerald-300 mt-1 bg-emerald-500/10 px-2 py-0.5 rounded">
+                    Ligar (só leitura)
+                  </span>
+                </button>
+              );
+            }
+            return (
             <div
               key={bank.id}
               className="flex flex-col items-center justify-center p-4 rounded-xl border border-slate-800/60 bg-slate-950/40 text-center opacity-70 cursor-not-allowed min-h-[120px]"
@@ -421,7 +445,8 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
                 Em breve
               </span>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <p className="text-[11px] text-slate-400 mt-4 leading-relaxed">
