@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Kofre - Gestor Financeiro & Poupança</title>
+    <script>
+      // Initialize React Fast Refresh preamble synchronously before any ES module loads
+      window.$RefreshReg$ = window.$RefreshReg$ || function () {};
+      window.$RefreshSig$ = window.$RefreshSig$ || function () { return function (type) { return type; }; };
+      window.__vite_plugin_react_preamble_installed__ = true;
+    </script>
+    <script>
+      // Gracefully ignore Vite dev server HMR WebSocket disconnections in cloud sandboxes
+      window.addEventListener('unhandledrejection', function (event) {
+        var reason = event && event.reason;
+        if (
+          reason &&
+          (reason.message === 'WebSocket closed without opened.' ||
+            (typeof reason.stack === 'string' &&
+              (reason.stack.includes('@vite/client') || reason.stack.includes('createWebSocketModuleRunnerTransport'))))
+        ) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      });
+      window.addEventListener('error', function (event) {
+        if (
+          (event.message && (event.message.includes('WebSocket') || event.message.includes('createWebSocketModuleRunnerTransport'))) ||
+          (typeof event.filename === 'string' && event.filename.includes('@vite/client'))
+        ) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      });
+    </script>
+    <meta name="description" content="Gestor de despesas, saldo de contas bancárias, movimentos e contas poupança para Desktop e iOS." />
+    <meta property="og:title" content="Kofre - Gestor Financeiro & Poupança" />
+    <meta property="og:description" content="Gestor de despesas, saldo de contas bancárias, movimentos e contas poupança para Desktop e iOS." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#090d16" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Kofre" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-[#090d16] text-slate-100 antialiased selection:bg-emerald-500/20 selection:text-emerald-400">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

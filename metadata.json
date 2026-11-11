@@ -1,0 +1,6 @@
+{
+  "name": "Kofre - Gestor Financeiro & Poupança",
+  "description": "Gestor de despesas, movimentos bancários e contas poupança para Desktop e iOS (PWA), com sincronização bancária inteligente.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

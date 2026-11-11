@@ -1,0 +1,5 @@
+# Só para desenvolvimento local (copiar para .dev.vars). Em produção usa:
+#   npx wrangler secret put ENABLEBANKING_APP_ID
+#   npx wrangler secret put ENABLEBANKING_KEY_PEM
+ENABLEBANKING_APP_ID=""
+ENABLEBANKING_KEY_PEM=""
