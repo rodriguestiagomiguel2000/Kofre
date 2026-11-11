@@ -77,6 +77,23 @@ async function ebFetch(env: Env, path: string, init: { method: string; body?: un
   });
 }
 
+
+const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Procura o nome exato do banco na lista do Enable Banking (ex.: "Montepio" -> nome oficial).
+async function resolveAspsp(env: Env, wanted: string): Promise<{ name?: string; error?: string; status?: number }> {
+  const res = await ebFetch(env, '/aspsps?country=PT', { method: 'GET' });
+  if (!res.ok) return { error: await res.text(), status: res.status };
+  const data = (await res.json().catch(() => ({}))) as any;
+  const list: { name: string; country?: string }[] = Array.isArray(data) ? data : data.aspsps || [];
+  const w = norm(wanted);
+  const hit = list.find((a) => norm(a.name) === w) || list.find((a) => norm(a.name).includes(w));
+  if (!hit) {
+    return { error: `Banco "${wanted}" não encontrado na lista do Enable Banking (PT).`, status: 404 };
+  }
+  return { name: hit.name };
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -92,6 +109,17 @@ export default {
 
     if (pathname === '/api/enablebanking/auth' && request.method === 'POST') {
       const { bankName, state } = (await request.json().catch(() => ({}))) as { bankName?: string; state?: string };
+      const aspsp = await resolveAspsp(env, bankName || 'Montepio');
+      if (!aspsp.name) {
+        let detail = aspsp.error;
+        try {
+          const j = JSON.parse(aspsp.error || '');
+          detail = j.message || j.error || aspsp.error;
+        } catch {
+          // texto simples
+        }
+        return json({ error: detail }, aspsp.status || 502);
+      }
       return ebFetch(env, '/auth', {
         method: 'POST',
         body: {
@@ -100,7 +128,7 @@ export default {
             transactions: true,
             valid_until: new Date(Date.now() + 89 * 24 * 3600 * 1000).toISOString().replace('Z', '+00:00'),
           },
-          aspsp: { country: 'PT', name: bankName || 'Montepio' },
+          aspsp: { country: 'PT', name: aspsp.name },
           psu_type: 'personal',
           redirect_url: `${url.origin}/callback`,
           state: state && /^[\w-]{8,64}$/.test(state) ? state : crypto.randomUUID(),
