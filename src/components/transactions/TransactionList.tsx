@@ -13,8 +13,11 @@ import {
   Download,
   Receipt,
   FileSpreadsheet,
+  Pencil,
+  X,
 } from 'lucide-react';
-import { Transaction, BankAccount, TransactionCategory } from '../../types/finance';
+import { Transaction, BankAccount, TransactionCategory, CategoryRule } from '../../types/finance';
+import { CategoryEditModal } from './CategoryEditModal';
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -23,6 +26,12 @@ interface TransactionListProps {
   onOpenNewTransaction: (type?: 'expense' | 'income' | 'transfer') => void;
   onDeleteTransaction: (id: string) => void;
   onOpenImportModal: () => void;
+  rules: CategoryRule[];
+  onChangeCategory: (id: string, categoryId: string, rulePattern: string | null) => void;
+  onDeleteRule: (id: string) => void;
+  customCategories: TransactionCategory[];
+  onCreateCategory: (name: string, color: string, type: 'expense' | 'income') => string;
+  onDeleteCategory: (id: string) => void;
 }
 
 export const TransactionList: React.FC<TransactionListProps> = ({
@@ -32,7 +41,15 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   onOpenNewTransaction,
   onDeleteTransaction,
   onOpenImportModal,
+  rules,
+  onChangeCategory,
+  onDeleteRule,
+  customCategories,
+  onCreateCategory,
+  onDeleteCategory,
 }) => {
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+  const [showRules, setShowRules] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<'all' | 'expense' | 'income' | 'transfer'>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -358,7 +375,18 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                       <p className="text-sm font-medium text-white truncate">{tx.description}</p>
                       
                       <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 mt-0.5">
-                        <span className="text-slate-300">{cat?.name || 'Geral'}</span>
+                        {isTransfer ? (
+                          <span className="text-slate-300">{cat?.name || 'Geral'}</span>
+                        ) : (
+                          <button
+                            onClick={() => setEditingTx(tx)}
+                            title="Mudar categoria"
+                            className="inline-flex items-center gap-1 rounded-md bg-slate-800/70 px-1.5 py-0.5 text-slate-200 hover:bg-slate-700 transition"
+                          >
+                            <span>{cat?.name || 'Geral'}</span>
+                            <Pencil className="h-3 w-3 text-slate-400" />
+                          </button>
+                        )}
                         <span aria-hidden="true">·</span>
                         <span>{acc?.bankName || 'Conta'}</span>
                         <span aria-hidden="true">·</span>
@@ -403,7 +431,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                     <button
                       onClick={() => onDeleteTransaction(tx.id)}
                       title="Eliminar movimento"
-                      className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition"
+                      className="sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -414,6 +442,77 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           </div>
         )}
       </div>
+
+      {/* Regras de categorização */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-4 sm:p-5">
+        <button
+          onClick={() => setShowRules((v) => !v)}
+          className="flex w-full items-center justify-between text-left"
+        >
+          <span className="text-sm font-semibold text-white">Regras e categorias ({rules.length} regras)</span>
+          <span className="text-xs text-emerald-400">{showRules ? 'Esconder' : 'Ver'}</span>
+        </button>
+        {showRules && (
+          <div className="mt-3 space-y-2">
+            {rules.length === 0 && (
+              <p className="text-xs text-slate-400">
+                Ainda não tens regras. Toca na categoria de um movimento para criar uma.
+              </p>
+            )}
+            {customCategories.length > 0 && (
+              <div className="rounded-lg border border-slate-800 p-3 mb-1">
+                <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-2">As tuas categorias</p>
+                <div className="flex flex-wrap gap-2">
+                  {customCategories.map((c) => (
+                    <span key={c.id} className="inline-flex items-center gap-1.5 rounded-md bg-slate-950/60 px-2 py-1 text-xs text-slate-200">
+                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />
+                      {c.name}
+                      <button
+                        onClick={() => {
+                          if (confirm(`Apagar a categoria «${c.name}»? Os movimentos passam para "Outros & Diversos".`)) onDeleteCategory(c.id);
+                        }}
+                        title="Apagar categoria"
+                        className="text-slate-400 hover:text-rose-400"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {rules.map((r) => (
+              <div key={r.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-950/60 px-3 py-2">
+                <p className="text-xs text-slate-200 min-w-0 truncate">
+                  Contém <strong className="text-white">«{r.pattern}»</strong> →{' '}
+                  {categoryMap.get(r.categoryId)?.name || r.categoryId}
+                </p>
+                <button
+                  onClick={() => onDeleteRule(r.id)}
+                  title="Apagar regra"
+                  className="p-1 text-slate-400 hover:text-rose-400"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {editingTx && (
+        <CategoryEditModal
+          transaction={editingTx}
+          transactions={transactions}
+          categories={categories}
+          onClose={() => setEditingTx(null)}
+          onCreateCategory={onCreateCategory}
+          onSave={(categoryId, pattern) => {
+            onChangeCategory(editingTx.id, categoryId, pattern);
+            setEditingTx(null);
+          }}
+        />
+      )}
     </div>
   );
 };

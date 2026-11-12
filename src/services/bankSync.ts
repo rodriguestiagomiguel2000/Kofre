@@ -103,122 +103,69 @@ export const SUPPORTED_BANKS: SupportedBank[] = [
   },
 ];
 
+// Palavras-chave por categoria (a primeira categoria que corresponder ganha, por ordem).
+// Palavras com 5+ letras valem como início de palavra; mais curtas têm de ser palavra inteira.
+const KEYWORD_RULES: [string, string[]][] = [
+  ['alcohol', ['garrafeira', 'cervejaria', 'adega', 'vinhos', 'wine', 'cerveja', 'whisky', 'vodka']],
+  ['nightlife', ['discoteca', 'nightclub', 'night club']],
+  ['cafe', ['cafe', 'cafetaria', 'pastelaria', 'starbucks', 'brunch', 'costa coffee']],
+  ['gym', ['ginasio', 'gym', 'fitness', 'holmes place', 'solinca', 'crossfit', 'decathlon']],
+  ['subscriptions', ['netflix', 'spotify', 'disney', 'hbo', 'prime video', 'amazon prime', 'youtube', 'icloud', 'google one', 'chatgpt', 'openai', 'anthropic', 'claude', 'apple.com', 'itunes', 'dazn', 'audible', 'microsoft 365', 'dropbox']],
+  ['games', ['steam', 'playstation', 'xbox', 'nintendo', 'epic games', 'betano', 'bwin', 'casino', 'placard']],
+  ['tech', ['worten', 'fnac', 'mediamarkt', 'media markt', 'pcdiga', 'globaldata', 'pc componentes', 'apple store', 'samsung', 'chip7']],
+  ['restaurants', ['restaurante', 'uber eats', 'glovo', 'bolt food', 'mcdonalds', 'burger', 'pizza', 'sushi', 'kfc', 'telepizza', 'takeaway']],
+  ['food', ['continente', 'pingo doce', 'auchan', 'lidl', 'aldi', 'mercadona', 'supermercado', 'minipreco', 'intermarche', 'padaria', 'talho', 'peixaria', 'mercado', 'froiz']],
+  ['insurance', ['seguro', 'seguros', 'fidelidade', 'ageas', 'tranquilidade', 'zurich']],
+  ['taxes', ['financas', 'autoridade tributaria', 'iuc', 'imi', 'seguranca social', 'imposto']],
+  ['fees', ['comissao', 'imposto selo', 'manutencao conta', 'anuidade', 'encargos']],
+  ['cash', ['levantamento', 'atm']],
+  ['transport', ['galp', 'repsol', 'cepsa', 'bp', 'prio', 'combustivel', 'via verde', 'metro', 'carris', 'cp', 'comboios', 'uber', 'bolt', 'estacionamento', 'emel']],
+  ['car', ['oficina', 'pneus', 'norauto', 'midas']],
+  ['utilities', ['edp', 'endesa', 'iberdrola', 'epal', 'aguas', 'eletricidade', 'gas natural', 'gas']],
+  ['telecom', ['vodafone', 'meo', 'nos', 'nowo', 'digi', 'altice']],
+  ['housing', ['renda', 'condominio', 'hipoteca', 'prestacao casa', 'credito habitacao']],
+  ['health', ['farmacia', 'hospital', 'saude', 'clinica', 'dentista', 'cuf', 'lusiadas', 'medis', 'optica']],
+  ['beauty', ['cabeleireiro', 'barbearia', 'sephora', 'douglas', 'estetica']],
+  ['home', ['ikea', 'leroy merlin', 'aki', 'conforama']],
+  ['shopping', ['zara', 'primark', 'amazon', 'aliexpress', 'shein', 'el corte ingles']],
+  ['education', ['udemy', 'coursera', 'livraria', 'bertrand', 'escola', 'universidade', 'propinas']],
+  ['travel', ['booking', 'airbnb', 'ryanair', 'easyjet', 'tap air', 'tap portugal', 'hotel', 'hostel', 'flixbus', 'vueling']],
+  ['pets', ['veterinario', 'zooplus', 'tiendanimal']],
+  ['leisure', ['cinema', 'teatro', 'ticketline', 'museu', 'concerto', 'zoomarine']],
+  ['gifts', ['prenda', 'donativo', 'cruz vermelha', 'unicef']],
+  ['tobacco', ['tabacaria', 'tabaco', 'vape']],
+  ['salary', ['salario', 'vencimento', 'ordenado', 'remuneracao', 'honorarios', 'subsidio']],
+  ['refund', ['reembolso', 'estorno']],
+  ['transfer', ['mb way', 'mbway', 'transf', 'trf', 'sepa']],
+];
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const COMPILED_RULES: [string, RegExp][] = KEYWORD_RULES.map(([id, words]) => [
+  id,
+  new RegExp(
+    '(^|[^a-z0-9])(' +
+      words.map((w) => escapeRe(w) + (w.length >= 5 ? '' : '(?![a-z0-9])')).join('|') +
+      ')',
+  ),
+]);
+
+/** Categorias que só fazem sentido em receitas. */
+export const INCOME_ONLY_IDS = new Set(['salary', 'freelance', 'refund', 'sales', 'gifts_in', 'investments']);
+
 // Heuristic keyword matcher for Portuguese bank statements
 export function detectCategory(description: string): string {
   const desc = description.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-  // Supermarket & Food
-  if (
-    desc.includes('continente') ||
-    desc.includes('pingo doce') ||
-    desc.includes('auchan') ||
-    desc.includes('lidl') ||
-    desc.includes('aldi') ||
-    desc.includes('mercadona') ||
-    desc.includes('supermercado') ||
-    desc.includes('uber eats') ||
-    desc.includes('glovo') ||
-    desc.includes('restaurante') ||
-    desc.includes('padaria') ||
-    desc.includes('mcdonalds') ||
-    desc.includes('burger')
-  ) {
-    return 'food';
+  for (const [id, re] of COMPILED_RULES) {
+    if (re.test(desc)) return id;
   }
-
-  // Transport & Fuel
-  if (
-    desc.includes('galp') ||
-    desc.includes('repsol') ||
-    desc.includes('bp') ||
-    desc.includes('cepsa') ||
-    desc.includes('combustivel') ||
-    desc.includes('via verde') ||
-    desc.includes('metro') ||
-    desc.includes('carris') ||
-    desc.includes('cp ') ||
-    desc.includes('comboios') ||
-    desc.includes('uber') ||
-    desc.includes('bolt') ||
-    desc.includes('estacionamento') ||
-    desc.includes('emel')
-  ) {
-    return 'transport';
-  }
-
-  // Housing & Bills
-  if (
-    desc.includes('edp') ||
-    desc.includes('endesa') ||
-    desc.includes('vodafone') ||
-    desc.includes('meo') ||
-    desc.includes('nos com') ||
-    desc.includes('epal') ||
-    desc.includes('aguas') ||
-    desc.includes('eletricidade') ||
-    desc.includes('gas') ||
-    desc.includes('renda') ||
-    desc.includes('condominio') ||
-    desc.includes('hipoteca') ||
-    desc.includes('prestacao casa')
-  ) {
-    return 'housing';
-  }
-
-  // Health
-  if (
-    desc.includes('farmacia') ||
-    desc.includes('hospital') ||
-    desc.includes('saude') ||
-    desc.includes('clinica') ||
-    desc.includes('dentista') ||
-    desc.includes('cuf') ||
-    desc.includes('lusiadas') ||
-    desc.includes('medis')
-  ) {
-    return 'health';
-  }
-
-  // Leisure & Subscriptions
-  if (
-    desc.includes('netflix') ||
-    desc.includes('spotify') ||
-    desc.includes('cinema') ||
-    desc.includes('teatro') ||
-    desc.includes('steam') ||
-    desc.includes('playstation') ||
-    desc.includes('apple') ||
-    desc.includes('amazon prime') ||
-    desc.includes('ginasio') ||
-    desc.includes('fitness')
-  ) {
-    return 'leisure';
-  }
-
-  // Salary & Income
-  if (
-    desc.includes('salario') ||
-    desc.includes('vencimento') ||
-    desc.includes('ordenado') ||
-    desc.includes('remuneracao') ||
-    desc.includes('honorarios') ||
-    desc.includes('reembolso irs')
-  ) {
-    return 'salary';
-  }
-
-  // Transfers
-  if (
-    desc.includes('mb way') ||
-    desc.includes('mbway') ||
-    desc.includes('transf') ||
-    desc.includes('trf') ||
-    desc.includes('sepa')
-  ) {
-    return 'transfer';
-  }
-
   return 'other';
+}
+
+/** Escolhe a categoria certa para uma despesa ou receita. */
+export function categorize(description: string, isIncome: boolean): string {
+  const guess = detectCategory(description);
+  if (isIncome) return INCOME_ONLY_IDS.has(guess) || guess === 'transfer' ? guess : 'other';
+  return INCOME_ONLY_IDS.has(guess) ? 'other' : guess;
 }
 
 // Statement parser for CSV/TSV format common in Portuguese banks
@@ -277,7 +224,7 @@ export function parseBankCSV(
 
       const isIncome = numericAmount > 0;
       const absAmount = Math.abs(numericAmount);
-      const categoryId = isIncome ? 'salary' : detectCategory(description);
+      const categoryId = categorize(description, isIncome);
 
       transactions.push({
         id: `import-${Date.now()}-${i}-${Math.random().toString(36).substring(2, 7)}`,

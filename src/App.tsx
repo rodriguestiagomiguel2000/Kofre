@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Header } from './components/layout/Header';
 import { BottomNav } from './components/layout/BottomNav';
 import { Overview } from './components/dashboard/Overview';
@@ -21,10 +21,12 @@ import {
   Budget,
   BankSyncConnection,
   TransactionType,
+  CategoryRule,
 } from './types/finance';
-import { StorageService } from './services/storage';
+import { StorageService, buildCategories } from './services/storage';
 import { useCloudSync } from './hooks/useCloudSync';
 import { makeSnapshot, Snapshot } from './services/cloudSync';
+import { applyRules, normalizeText } from './services/categoryRules';
 import { EnableBanking, EBSession, mapTransactions, sessionToAccounts, sessionToConnection } from './services/enableBanking';
 
 export default function App() {
@@ -40,9 +42,10 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>(() =>
     StorageService.getTransactions()
   );
-  const [categories] = useState<TransactionCategory[]>(() =>
-    StorageService.getCategories()
+  const [customCategories, setCustomCategories] = useState<TransactionCategory[]>(() =>
+    StorageService.getCustomCategories()
   );
+  const categories = useMemo(() => buildCategories(customCategories), [customCategories]);
   const [budgets, setBudgets] = useState<Budget[]>(() =>
     StorageService.getBudgets()
   );
@@ -50,16 +53,19 @@ export default function App() {
     StorageService.getBankConnections()
   );
 
+  const [rules, setRules] = useState<CategoryRule[]>(() => StorageService.getRules());
   const [ebSession, setEbSession] = useState<EBSession | null>(() => EnableBanking.getSession());
 
   // Sincronização automática entre aparelhos (D1)
-  const snapshot = makeSnapshot({ bankAccounts, savingsAccounts, transactions, budgets, connections, ebSession });
+  const snapshot = makeSnapshot({ bankAccounts, savingsAccounts, transactions, budgets, connections, rules, customCategories, ebSession });
   const applySnapshot = (snap: Snapshot) => {
     setBankAccounts(snap.bankAccounts);
     setSavingsAccounts(snap.savingsAccounts);
     setTransactions(snap.transactions);
     setBudgets(snap.budgets);
     setConnections(snap.connections);
+    setRules(snap.rules ?? []);
+    setCustomCategories(snap.customCategories ?? []);
     setEbSession(snap.ebSession);
     EnableBanking.saveSession(snap.ebSession);
   };
@@ -72,6 +78,56 @@ export default function App() {
   // Modals
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [transactionModalType, setTransactionModalType] = useState<TransactionType>('expense');
+
+  // Regras de categorização: guardar e aplicar (também a movimentos novos de importações/sincronização)
+  useEffect(() => {
+    StorageService.saveRules(rules);
+  }, [rules]);
+
+  useEffect(() => {
+    StorageService.saveCustomCategories(customCategories);
+  }, [customCategories]);
+
+  useEffect(() => {
+    setTransactions((prev) => applyRules(prev, rules, categories));
+  }, [rules, transactions, categories]);
+
+  const handleChangeCategory = (id: string, categoryId: string, rulePattern: string | null) => {
+    setTransactions((prev) => prev.map((t) => (t.id === id ? { ...t, categoryId, categoryLocked: true } : t)));
+    const pattern = rulePattern ? normalizeText(rulePattern) : '';
+    if (pattern.length >= 2) {
+      setRules((prev) => {
+        const existing = prev.find((r) => r.pattern === pattern);
+        const rule: CategoryRule = {
+          id: existing?.id ?? `rule-${Date.now()}`,
+          pattern,
+          categoryId,
+          createdAt: existing?.createdAt ?? new Date().toISOString(),
+        };
+        return [...prev.filter((r) => r.pattern !== pattern), rule];
+      });
+      showToast(`Regra guardada: «${pattern}» passa a esta categoria.`);
+    } else {
+      showToast('Categoria atualizada.');
+    }
+  };
+
+  const handleCreateCategory = (name: string, color: string, type: 'expense' | 'income'): string => {
+    const id = `cat-${Date.now()}`;
+    setCustomCategories((prev) => [...prev, { id, name: name.trim(), icon: 'Tag', color, type }]);
+    return id;
+  };
+
+  const handleDeleteCategory = (id: string) => {
+    setCustomCategories((prev) => prev.filter((c) => c.id !== id));
+    setTransactions((prev) => prev.map((t) => (t.categoryId === id ? { ...t, categoryId: 'other' } : t)));
+    setRules((prev) => prev.filter((r) => r.categoryId !== id));
+    setBudgets((prev) => prev.filter((b) => b.categoryId !== id));
+  };
+
+  const handleDeleteRule = (id: string) => {
+    setRules((prev) => prev.filter((r) => r.id !== id));
+  };
 
   // Persist whenever state changes
   useEffect(() => {
@@ -335,6 +391,8 @@ export default function App() {
       setTransactions([]);
       setBudgets([]);
       setConnections([]);
+      setRules([]);
+      setCustomCategories([]);
       setEbSession(null);
       EnableBanking.saveSession(null);
       showToast('Todos os dados foram removidos. Aplicação limpa.');
@@ -474,6 +532,12 @@ export default function App() {
               setIsTransactionModalOpen(true);
             }}
             onDeleteTransaction={handleDeleteTransaction}
+            rules={rules}
+            onChangeCategory={handleChangeCategory}
+            onDeleteRule={handleDeleteRule}
+            customCategories={customCategories}
+            onCreateCategory={handleCreateCategory}
+            onDeleteCategory={handleDeleteCategory}
             onOpenImportModal={() => {
               setActiveTab('banks');
             }}

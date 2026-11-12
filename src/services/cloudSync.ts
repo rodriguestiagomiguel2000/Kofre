@@ -1,4 +1,4 @@
-import { BankAccount, BankSyncConnection, Budget, SavingsAccount, Transaction } from '../types/finance';
+import { BankAccount, BankSyncConnection, Budget, CategoryRule, SavingsAccount, Transaction, TransactionCategory } from '../types/finance';
 import type { EBSession } from './enableBanking';
 
 export interface Snapshot {
@@ -7,6 +7,8 @@ export interface Snapshot {
   transactions: Transaction[];
   budgets: Budget[];
   connections: BankSyncConnection[];
+  rules: CategoryRule[];
+  customCategories: TransactionCategory[];
   ebSession: EBSession | null;
 }
 
@@ -20,6 +22,8 @@ export function makeSnapshot(s: Partial<Snapshot>): Snapshot {
     transactions: s.transactions ?? [],
     budgets: s.budgets ?? [],
     connections: s.connections ?? [],
+    rules: s.rules ?? [],
+    customCategories: s.customCategories ?? [],
     ebSession: s.ebSession ?? null,
   };
 }
@@ -74,6 +78,8 @@ export function mergeSnapshots(remote: Snapshot, local: Snapshot): Snapshot {
     transactions,
     budgets: byId(remote.budgets, local.budgets),
     connections: [...conns.values()],
+    rules: byId(remote.rules ?? [], local.rules ?? []),
+    customCategories: byId(remote.customCategories ?? [], local.customCategories ?? []),
     ebSession,
   });
 }

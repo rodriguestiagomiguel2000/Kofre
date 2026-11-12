@@ -1,5 +1,5 @@
 import { BankAccount, BankSyncConnection, Transaction } from '../types/finance';
-import { detectCategory } from './bankSync';
+import { categorize } from './bankSync';
 
 const SESSION_KEY = 'kofre_eb_session_v1';
 const STATE_KEY = 'kofre_eb_state_v1';
@@ -196,14 +196,7 @@ export function mapTransactions(raw: any[], accountId: string, uid: string): Tra
     seen.set(baseRef, n);
     const ref = `EB-${uid}-${baseRef}${n > 1 ? `#${n}` : ''}`;
 
-    const guess = detectCategory(description);
-    const categoryId = isIncome
-      ? guess === 'salary' || guess === 'transfer'
-        ? guess
-        : 'other'
-      : guess === 'salary'
-        ? 'other'
-        : guess;
+    const categoryId = categorize(description, isIncome);
 
     result.push({
       id: ref,

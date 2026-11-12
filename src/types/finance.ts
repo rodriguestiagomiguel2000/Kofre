@@ -53,6 +53,14 @@ export interface Transaction {
   notes?: string;
   isBankSynced?: boolean;
   bankReference?: string;
+  categoryLocked?: boolean; // categoria escolhida manualmente: as regras não a alteram
+}
+
+export interface CategoryRule {
+  id: string;
+  pattern: string; // texto normalizado (minúsculas, sem acentos) contido na descrição
+  categoryId: string;
+  createdAt: string;
 }
 
 export interface Budget {
