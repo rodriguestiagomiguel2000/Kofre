@@ -38,6 +38,15 @@ export const EnableBanking = {
     }
   },
 
+  saveSession(session: EBSession | null) {
+    try {
+      if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      else localStorage.removeItem(SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  },
+
   clearSession() {
     try {
       localStorage.removeItem(SESSION_KEY);

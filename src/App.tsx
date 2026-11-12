@@ -23,6 +23,8 @@ import {
   TransactionType,
 } from './types/finance';
 import { StorageService } from './services/storage';
+import { useCloudSync } from './hooks/useCloudSync';
+import { makeSnapshot, Snapshot } from './services/cloudSync';
 import { EnableBanking, EBSession, mapTransactions, sessionToAccounts, sessionToConnection } from './services/enableBanking';
 
 export default function App() {
@@ -48,6 +50,21 @@ export default function App() {
     StorageService.getBankConnections()
   );
 
+  const [ebSession, setEbSession] = useState<EBSession | null>(() => EnableBanking.getSession());
+
+  // Sincronização automática entre aparelhos (D1)
+  const snapshot = makeSnapshot({ bankAccounts, savingsAccounts, transactions, budgets, connections, ebSession });
+  const applySnapshot = (snap: Snapshot) => {
+    setBankAccounts(snap.bankAccounts);
+    setSavingsAccounts(snap.savingsAccounts);
+    setTransactions(snap.transactions);
+    setBudgets(snap.budgets);
+    setConnections(snap.connections);
+    setEbSession(snap.ebSession);
+    EnableBanking.saveSession(snap.ebSession);
+  };
+  const cloud = useCloudSync(snapshot, applySnapshot);
+
   // Sync state
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncToast, setSyncToast] = useState<string | null>(null);
@@ -72,6 +89,10 @@ export default function App() {
   useEffect(() => {
     StorageService.saveBankConnections(connections);
   }, [connections]);
+
+  useEffect(() => {
+    StorageService.saveBudgets(budgets);
+  }, [budgets]);
 
   // Show temporary toast feedback
   const showToast = (message: string) => {
@@ -279,50 +300,6 @@ export default function App() {
     showToast(`Resgate de ${amount.toFixed(2)} € creditado na conta "${toAcc.name}".`);
   };
 
-  // Cross-device sync: Push all data to cloud
-  const handleCloudSyncPush = async (code: string): Promise<boolean> => {
-    try {
-      const payload = {
-        bankAccounts,
-        savingsAccounts,
-        transactions,
-        budgets,
-        connections,
-      };
-      const res = await fetch('/api/sync/push', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ syncCode: code, payload }),
-      });
-      return res.ok;
-    } catch (e) {
-      console.error('Error pushing sync to cloud', e);
-      return false;
-    }
-  };
-
-  // Cross-device sync: Pull all data from cloud
-  const handleCloudSyncPull = async (code: string): Promise<boolean> => {
-    try {
-      const res = await fetch(`/api/sync/pull/${code}`);
-      if (!res.ok) return false;
-      const json = await res.json();
-      if (json.success && json.data) {
-        if (json.data.bankAccounts) setBankAccounts(json.data.bankAccounts);
-        if (json.data.savingsAccounts) setSavingsAccounts(json.data.savingsAccounts);
-        if (json.data.transactions) setTransactions(json.data.transactions);
-        if (json.data.budgets) setBudgets(json.data.budgets);
-        if (json.data.connections) setConnections(json.data.connections);
-        showToast('Dados sincronizados da nuvem com sucesso!');
-        return true;
-      }
-      return false;
-    } catch (e) {
-      console.error('Error pulling sync from cloud', e);
-      return false;
-    }
-  };
-
   // Add Manual Account
   const handleAddManualAccount = (accData: Omit<BankAccount, 'id'>) => {
     const newAcc: BankAccount = {
@@ -358,6 +335,8 @@ export default function App() {
       setTransactions([]);
       setBudgets([]);
       setConnections([]);
+      setEbSession(null);
+      EnableBanking.saveSession(null);
       showToast('Todos os dados foram removidos. Aplicação limpa.');
     }
   };
@@ -420,6 +399,7 @@ export default function App() {
     (async () => {
       try {
         const session = await EnableBanking.completeLinking(cb.code, cb.state);
+        setEbSession(session);
         await syncSession(session, StorageService.getBankAccounts());
       } catch (e: any) {
         showToast(e?.message || 'Não foi possível concluir a ligação ao banco.');
@@ -430,7 +410,7 @@ export default function App() {
 
   // Sincronizar bancos
   const handleSyncAllBanks = () => {
-    const session = EnableBanking.getSession();
+    const session = ebSession;
     if (!session) {
       showToast('Sem banco ligado. Liga o Montepio no separador Contas ou importa um extrato CSV.');
       return;
@@ -519,8 +499,8 @@ export default function App() {
             onAddManualAccount={handleAddManualAccount}
             onImportTransactions={handleImportTransactions}
             onConnectBank={handleConnectBank}
-            onCloudSyncPush={handleCloudSyncPush}
-            onCloudSyncPull={handleCloudSyncPull}
+            cloudStatus={cloud.status}
+            onCloudSyncNow={() => void cloud.syncNow()}
             isSyncing={isSyncing}
             onResetAllData={handleResetAllData}
           />

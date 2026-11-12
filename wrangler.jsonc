@@ -9,5 +9,6 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/callback"]
   },
+  "d1_databases": [{ "binding": "DB", "database_name": "kofre" }],
   "observability": { "enabled": true }
 }

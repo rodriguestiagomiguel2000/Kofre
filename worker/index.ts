@@ -3,6 +3,7 @@
 
 interface Env {
   ASSETS: Fetcher;
+  DB: D1Database;
   ENABLEBANKING_APP_ID?: string;
   ENABLEBANKING_KEY_PEM?: string;
 }
@@ -94,6 +95,85 @@ async function resolveAspsp(env: Env, wanted: string): Promise<{ name?: string; 
   return { name: hit.name };
 }
 
+// ---------------------------------------------------------------------------
+// Estado da app (um único documento, versionado) guardado em D1
+// ---------------------------------------------------------------------------
+const MAX_STATE_BYTES = 1_800_000; // limite de linha do D1 ~2 MB
+let schemaReady: Promise<unknown> | null = null;
+
+function ensureSchema(env: Env) {
+  schemaReady ??= env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS app_state (
+       id TEXT PRIMARY KEY,
+       version INTEGER NOT NULL,
+       data TEXT NOT NULL,
+       prev_data TEXT,
+       updated_at TEXT NOT NULL
+     )`,
+  )
+    .run()
+    .catch((e) => {
+      schemaReady = null;
+      throw e;
+    });
+  return schemaReady;
+}
+
+async function readState(env: Env) {
+  await ensureSchema(env);
+  const row = await env.DB.prepare('SELECT version, data, updated_at FROM app_state WHERE id = ?')
+    .bind('main')
+    .first<{ version: number; data: string; updated_at: string }>();
+  if (!row) return { version: 0, data: null as unknown, updatedAt: null as string | null };
+  return { version: row.version, data: JSON.parse(row.data) as unknown, updatedAt: row.updated_at };
+}
+
+async function handleState(request: Request, env: Env): Promise<Response> {
+  if (request.method === 'GET') return json(await readState(env));
+
+  if (request.method === 'PUT') {
+    const raw = await request.text();
+    if (raw.length > MAX_STATE_BYTES) return json({ error: 'Dados demasiado grandes.' }, 413);
+    let body: { baseVersion?: unknown; data?: unknown };
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return json({ error: 'JSON inválido.' }, 400);
+    }
+    const base = body.baseVersion;
+    if (typeof base !== 'number' || !Number.isInteger(base) || base < 0) {
+      return json({ error: 'baseVersion inválida.' }, 400);
+    }
+    if (!body.data || typeof body.data !== 'object' || Array.isArray(body.data)) {
+      return json({ error: 'data inválida.' }, 400);
+    }
+    await ensureSchema(env);
+    const data = JSON.stringify(body.data);
+    const now = new Date().toISOString();
+
+    let changed = 0;
+    if (base === 0) {
+      const r = await env.DB.prepare(
+        'INSERT OR IGNORE INTO app_state (id, version, data, prev_data, updated_at) VALUES (?, 1, ?, NULL, ?)',
+      )
+        .bind('main', data, now)
+        .run();
+      changed = r.meta.changes;
+    } else {
+      const r = await env.DB.prepare(
+        'UPDATE app_state SET prev_data = data, data = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ?',
+      )
+        .bind(data, now, 'main', base)
+        .run();
+      changed = r.meta.changes;
+    }
+    if (changed === 0) return json({ conflict: true, ...(await readState(env)) }, 409);
+    return json({ ok: true, version: base + 1, updatedAt: now });
+  }
+
+  return json({ error: 'Método não permitido.' }, 405);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -168,9 +248,12 @@ export default {
       return Response.redirect(target.toString(), 302);
     }
 
-    // Sincronização entre aparelhos: fase 2 (D1 + login). Até lá, indisponível.
-    if (pathname.startsWith('/api/sync/')) {
-      return json({ error: 'Sincronização entre aparelhos ainda não disponível.' }, 501);
+    if (pathname === '/api/state') {
+      try {
+        return await handleState(request, env);
+      } catch (e: any) {
+        return json({ error: e?.message || 'Erro ao aceder à base de dados.' }, 500);
+      }
     }
 
     if (pathname.startsWith('/api/')) return json({ error: 'Não encontrado.' }, 404);

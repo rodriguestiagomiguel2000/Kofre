@@ -22,8 +22,8 @@ interface BankConnectionHubProps {
   onAddManualAccount: (account: Omit<BankAccount, 'id'>) => void;
   onImportTransactions: (transactions: any[], accountId: string) => void;
   onConnectBank?: (bankName: string) => void;
-  onCloudSyncPush?: (code: string) => Promise<boolean>;
-  onCloudSyncPull?: (code: string) => Promise<boolean>;
+  cloudStatus?: { state: 'idle' | 'syncing' | 'synced' | 'error'; at?: string; message?: string };
+  onCloudSyncNow?: () => void;
   onResetAllData?: () => void;
   isSyncing: boolean;
 }
@@ -34,8 +34,8 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
   onAddManualAccount,
   onImportTransactions,
   onConnectBank,
-  onCloudSyncPush,
-  onCloudSyncPull,
+  cloudStatus,
+  onCloudSyncNow,
   onResetAllData,
   isSyncing,
 }) => {
@@ -54,13 +54,6 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
 
   // Server-side Enable Banking status (read-only from server env)
   const [serverApiConfigured, setServerApiConfigured] = useState<boolean>(false);
-
-  // Cross-device sync (Desktop <-> iPhone)
-  const [syncCode, setSyncCode] = useState(() => {
-    return localStorage.getItem('kofre_sync_code') || Math.random().toString(36).substring(2, 8).toUpperCase();
-  });
-  const [inputSyncCode, setInputSyncCode] = useState('');
-  const [syncStatusMsg, setSyncStatusMsg] = useState<{ success?: boolean; text: string } | null>(null);
 
   useEffect(() => {
     // Check if server has Enable Banking env variables configured
@@ -142,30 +135,6 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
     reader.readAsText(file);
   };
 
-  // Cloud sync: Push data to cloud with sync code
-  const handlePushToCloud = async () => {
-    if (!onCloudSyncPush) return;
-    localStorage.setItem('kofre_sync_code', syncCode);
-    const success = await onCloudSyncPush(syncCode);
-    if (success) {
-      setSyncStatusMsg({ success: true, text: `Dados sincronizados! Usa o código ${syncCode} no iPhone.` });
-    } else {
-      setSyncStatusMsg({ success: false, text: 'Erro ao enviar dados para a nuvem.' });
-    }
-  };
-
-  // Cloud sync: Pull data from cloud with code
-  const handlePullFromCloud = async () => {
-    if (!onCloudSyncPull || !inputSyncCode.trim()) return;
-    const success = await onCloudSyncPull(inputSyncCode.trim().toUpperCase());
-    if (success) {
-      setSyncStatusMsg({ success: true, text: 'Dados importados e sincronizados com sucesso!' });
-      setInputSyncCode('');
-    } else {
-      setSyncStatusMsg({ success: false, text: 'Código não encontrado ou expirado.' });
-    }
-  };
-
   return (
     <div className="space-y-6 pb-12">
       {/* Header */}
@@ -236,7 +205,7 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
           </button>
         </div>
 
-        {/* Method 2: Cross-device Cloud Sync (PC <-> iPhone) */}
+        {/* Method 2: Sincronização automática (PC <-> iPhone) */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 flex flex-col justify-between hover:border-slate-700 transition">
           <div>
             <div className="flex items-center justify-between text-xs mb-3">
@@ -244,75 +213,38 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
                 Desktop + iPhone
               </span>
               <span className="bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded text-[10px] font-medium border border-amber-500/20">
-                PWA Sync
+                Automática
               </span>
             </div>
-            <h3 className="text-sm font-bold text-white mb-1.5">
-              Sincronizar entre Dispositivos
-            </h3>
+            <h3 className="text-sm font-bold text-white mb-1.5">Sincronização entre Dispositivos</h3>
             <p className="text-xs text-slate-400 leading-relaxed mb-4">
-              Guarda os dados do teu cofre na nuvem e carrega-os instantaneamente no Safari do iPhone através de um código de sincronização.
+              Os teus dados são guardados na tua conta Cloudflare e aparecem iguais no computador e no iPhone, sem códigos.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              readOnly
-              value={syncCode}
-              className="flex-1 h-8 rounded-lg border border-slate-800 bg-slate-950 px-2 text-center text-xs font-bold font-mono text-emerald-400"
-            />
-            <button
-              onClick={handlePushToCloud}
-              className="rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition"
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`text-xs font-medium ${
+                cloudStatus?.state === 'error'
+                  ? 'text-rose-300'
+                  : cloudStatus?.state === 'synced'
+                    ? 'text-emerald-300'
+                    : 'text-slate-400'
+              }`}
             >
-              Guardar na Nuvem
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Sync Status Feedback */}
-      {syncStatusMsg && (
-        <div
-          className={`p-3 rounded-xl border text-xs font-medium ${
-            syncStatusMsg.success
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-          }`}
-        >
-          {syncStatusMsg.text}
-        </div>
-      )}
-
-      {/* Sincronização entre Dispositivos Input Panel */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 shadow-lg">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-400">
-              <Smartphone className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-white">Carregar dados no iPhone ou noutro dispositivo</h3>
-              <p className="text-xs text-slate-400">
-                No teu outro dispositivo, insere o código do teu cofre para sincronizar tudo imediatamente.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={inputSyncCode}
-              onChange={(e) => setInputSyncCode(e.target.value)}
-              placeholder="Inserir Código (ex: AB12CD)"
-              className="h-9 w-44 rounded-xl border border-slate-800 bg-slate-950 px-3 text-xs text-center font-mono font-bold text-white uppercase placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
-            />
-            <button
-              onClick={handlePullFromCloud}
-              className="h-9 rounded-xl bg-slate-800 hover:bg-slate-700 px-3.5 text-xs font-medium text-slate-200 transition"
-            >
-              Carregar Dados
-            </button>
+              {cloudStatus?.state === 'syncing' && 'A sincronizar…'}
+              {cloudStatus?.state === 'synced' &&
+                `Sincronizado às ${new Date(cloudStatus.at || Date.now()).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}`}
+              {cloudStatus?.state === 'error' && (cloudStatus.message || 'Erro de sincronização.')}
+              {(!cloudStatus || cloudStatus.state === 'idle') && 'A aguardar…'}
+            </span>
+            {onCloudSyncNow && (
+              <button
+                onClick={onCloudSyncNow}
+                className="rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition shrink-0"
+              >
+                Sincronizar agora
+              </button>
+            )}
           </div>
         </div>
       </div>
