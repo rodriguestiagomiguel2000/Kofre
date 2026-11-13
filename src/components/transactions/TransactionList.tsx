@@ -183,7 +183,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
       {/* Filter and Summary Strip */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-          <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+          <span className="text-[11px] font-medium text-slate-400">
             Total Entradas (Filtro)
           </span>
           <p className="text-xl font-bold text-emerald-400 font-mono tabular-nums mt-1">
@@ -192,7 +192,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-          <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+          <span className="text-[11px] font-medium text-slate-400">
             Total Saídas (Filtro)
           </span>
           <p className="text-xl font-bold text-rose-400 font-mono tabular-nums mt-1">
@@ -201,7 +201,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-          <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+          <span className="text-[11px] font-medium text-slate-400">
             Saldo Líquido Período
           </span>
           <p
@@ -422,7 +422,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                         {formatEuro(tx.amount)}
                       </p>
                       {tx.paymentMethod && (
-                        <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                        <span className="text-[10px] text-slate-400">
                           {tx.paymentMethod}
                         </span>
                       )}
@@ -461,7 +461,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             )}
             {customCategories.length > 0 && (
               <div className="rounded-lg border border-slate-800 p-3 mb-1">
-                <p className="text-[11px] uppercase tracking-wider text-slate-400 mb-2">As tuas categorias</p>
+                <p className="text-[11px] text-slate-400 mb-2">As tuas categorias</p>
                 <div className="flex flex-wrap gap-2">
                   {customCategories.map((c) => (
                     <span key={c.id} className="inline-flex items-center gap-1.5 rounded-md bg-slate-950/60 px-2 py-1 text-xs text-slate-200">

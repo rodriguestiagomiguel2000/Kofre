@@ -1,53 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a" />
-      <stop offset="100%" stop-color="#020617" />
-    </linearGradient>
-    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#10b981" />
-      <stop offset="50%" stop-color="#059669" />
-      <stop offset="100%" stop-color="#047857" />
-    </linearGradient>
-    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fbbf24" />
-      <stop offset="100%" stop-color="#d97706" />
-    </linearGradient>
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="16" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-  </defs>
-
-  <!-- Background with squircle shape -->
-  <rect width="512" height="512" rx="112" fill="url(#bg)" />
-  <rect width="504" height="504" x="4" y="4" rx="108" fill="none" stroke="#10b981" stroke-width="3" stroke-opacity="0.3" />
-
-  <!-- Subtle glow circle in background -->
-  <circle cx="256" cy="256" r="160" fill="#10b981" opacity="0.08" filter="url(#glow)" />
-
-  <!-- Vault / Shield / Wallet stylized geometric logo -->
-  <g transform="translate(256, 256)">
-    <!-- Outer Safe Dial Ring -->
-    <circle cx="0" cy="0" r="140" fill="none" stroke="url(#emeraldGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="600 20" />
-    
-    <!-- Inner Safe Vault Door -->
-    <circle cx="0" cy="0" r="105" fill="#0f172a" stroke="#334155" stroke-width="6" />
-
-    <!-- Safe Vault Spokes -->
-    <line x1="0" y1="-85" x2="0" y2="85" stroke="#10b981" stroke-width="8" stroke-linecap="round" opacity="0.7" />
-    <line x1="-85" y1="0" x2="85" y2="0" stroke="#10b981" stroke-width="8" stroke-linecap="round" opacity="0.7" />
-    <line x1="-60" y1="-60" x2="60" y2="60" stroke="#10b981" stroke-width="6" stroke-linecap="round" opacity="0.5" />
-    <line x1="-60" y1="60" x2="60" y2="-60" stroke="#10b981" stroke-width="6" stroke-linecap="round" opacity="0.5" />
-
-    <!-- Center Vault Hub / Euro / K symbol -->
-    <circle cx="0" cy="0" r="52" fill="url(#emeraldGrad)" filter="url(#glow)" />
-    
-    <!-- Vault Keyhole / Euro Notch -->
-    <path d="M-14 -18 C -14 -26, 14 -26, 14 -18 C 14 -12, 6 -8, 6 12 L -6 12 C -6 -8, -14 -12, -14 -18 Z" fill="#ffffff" />
-    <circle cx="0" cy="22" r="5" fill="#ffffff" />
+  <rect width="512" height="512" rx="112" fill="#1F4FD8"/>
+  <g fill="#fff">
+    <path d="M256 104 108 188v28h296v-28z"/>
+    <rect x="132" y="244" width="48" height="136" rx="6"/>
+    <rect x="232" y="244" width="48" height="136" rx="6"/>
+    <rect x="332" y="244" width="48" height="136" rx="6"/>
+    <rect x="104" y="396" width="304" height="32" rx="8"/>
   </g>
-
-  <!-- Upward Trend Indicator Dot -->
-  <circle cx="370" cy="142" r="14" fill="url(#goldGrad)" />
+  <circle cx="256" cy="162" r="18" fill="#F0B63A"/>
 </svg>

@@ -97,7 +97,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-xl">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <span className="text-xs font-semibold text-slate-400">
             Taxa de Poupança do Mês
           </span>
           <div className="flex items-baseline gap-2 mt-2">
@@ -112,7 +112,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-xl">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <span className="text-xs font-semibold text-slate-400">
             Total Despesas do Mês
           </span>
           <p className="text-3xl font-extrabold text-rose-400 font-mono mt-2 tabular-nums">
@@ -124,7 +124,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-xl">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <span className="text-xs font-semibold text-slate-400">
             Total Receitas do Mês
           </span>
           <p className="text-3xl font-extrabold text-emerald-400 font-mono mt-2 tabular-nums">

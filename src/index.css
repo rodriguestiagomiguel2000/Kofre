@@ -1,19 +1,93 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+  Tema Azulejo. As escalas slate/emerald/cyan/rose/amber do Tailwind são
+  redefinidas aqui (fora de qualquer @layer, por isso ganham ao tema por
+  omissão). Escuro por omissão; claro quando o sistema o pede.
+  slate = neutros (950 fundo, 900 superfície, 800 linhas, 400 texto secundário)
+  emerald/cyan = cobalto (acento) · rose = saída/erro · amber = aviso
+*/
+:root {
+  color-scheme: dark;
+
+  --color-slate-50: #f5f7fd;  --color-slate-100: #eaeffa; --color-slate-200: #d5dcec;
+  --color-slate-300: #bac4db; --color-slate-400: #9aa6c4; --color-slate-500: #6b7a9f;
+  --color-slate-600: #43547f; --color-slate-700: #2a3a63; --color-slate-800: #1d2a4b;
+  --color-slate-900: #0f1a33; --color-slate-950: #0a1226;
+
+  --color-emerald-50: #f3f6ff;  --color-emerald-100: #e8eeff; --color-emerald-200: #d5e0ff;
+  --color-emerald-300: #a9bfff; --color-emerald-400: #7c9dff; --color-emerald-500: #4a74ee;
+  --color-emerald-600: #3b63d6; --color-emerald-700: #2b4fc0; --color-emerald-800: #1e3a93;
+  --color-emerald-900: #162b6b; --color-emerald-950: #0f1e4d;
+
+  --color-cyan-300: #a9bfff; --color-cyan-400: #7c9dff; --color-cyan-500: #4a74ee; --color-cyan-950: #0f1e4d;
+
+  --color-rose-300: #ffb3be; --color-rose-400: #ff8fa0; --color-rose-500: #f0617a;
+  --color-amber-200: #fbe3a6; --color-amber-300: #f6cf72; --color-amber-400: #f0b63a;
+  --color-amber-500: #e0a526; --color-amber-950: #3a2a05;
+
+  --color-teal-700: #2b4fc0;
+
+  --font-sans: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --shadow-xl: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --color-slate-50: #0a1226;  --color-slate-100: #0f1830; --color-slate-200: #1f2a44;
+    --color-slate-300: #424c66; --color-slate-400: #5b6580; --color-slate-500: #7a859f;
+    --color-slate-600: #a7b0c4; --color-slate-700: #cdd3e0; --color-slate-800: #e2e6ee;
+    --color-slate-900: #ffffff; --color-slate-950: #f6f7f9;
+
+    --color-emerald-50: #0f1e4d;  --color-emerald-100: #162b6b; --color-emerald-200: #1e3a93;
+    --color-emerald-300: #2b4fc0; --color-emerald-400: #1f4fd8; --color-emerald-500: #1f4fd8;
+    --color-emerald-600: #1a43b8; --color-emerald-700: #3b63d6; --color-emerald-800: #7c9dff;
+    --color-emerald-900: #d5e0ff; --color-emerald-950: #e8eefc;
+
+    --color-cyan-300: #2b4fc0; --color-cyan-400: #1f4fd8; --color-cyan-500: #1f4fd8; --color-cyan-950: #e8eefc;
+
+    --color-rose-300: #e0546b; --color-rose-400: #c42b45; --color-rose-500: #c42b45;
+    --color-amber-200: #7a4d00; --color-amber-300: #8a5700; --color-amber-400: #9a6200;
+    --color-amber-500: #b97a00; --color-amber-950: #fdf1d3;
+
+    --color-teal-700: #1a43b8;
+    --color-white: #0f1830;
+    --shadow-xl: 0 1px 2px rgb(15 24 48 / 0.06);
+  }
+  /* texto branco sobre superfícies de acento mantém-se branco */
+  [class*="bg-emerald-5"].text-white,
+  [class*="bg-emerald-6"].text-white,
+  [class*="bg-cyan-5"].text-white { color: #fff; }
+}
+
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
   }
 }
 
+/* Cabeçalho do saldo: azulejo em linha fina, a esbater-se para baixo */
+.azulejo { position: relative; }
+.azulejo::before {
+  content: '';
+  position: absolute; inset: 0 0 auto 0; height: 180px;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='none' stroke='%233b63d6' stroke-opacity='.13' stroke-width='1'%3E%3Cpath d='M22 3c6 7 12 13 19 19-7 6-13 12-19 19-6-7-12-13-19-19 7-6 13-12 19-19z'/%3E%3Ccircle cx='22' cy='22' r='5'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 90%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 90%);
+}
+.azulejo > * { position: relative; }
+
 /* iOS Safe Area Utilities for PWA */
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 16px);
-}
-.pt-safe {
-  padding-top: env(safe-area-inset-top, 16px);
-}
-.mb-safe {
-  margin-bottom: env(safe-area-inset-bottom, 16px);
-}
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+.pt-safe { padding-top: env(safe-area-inset-top, 16px); }
+.mb-safe { margin-bottom: env(safe-area-inset-bottom, 16px); }

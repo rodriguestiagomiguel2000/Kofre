@@ -481,7 +481,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col selection:bg-emerald-500/20 selection:text-emerald-400">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-emerald-500/20 selection:text-emerald-400">
       {/* Top Header */}
       <Header
         activeTab={activeTab}
@@ -581,7 +581,7 @@ export default function App() {
 
       {/* Toast Feedback Notification */}
       {syncToast && (
-        <div className="fixed top-20 right-4 z-50 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-[#0f172a]/95 px-4 py-3 text-xs font-semibold text-emerald-400 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
+        <div className="fixed top-20 right-4 z-50 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-emerald-400 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
           <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
           <span>{syncToast}</span>
         </div>

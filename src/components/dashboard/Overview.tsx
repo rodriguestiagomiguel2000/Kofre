@@ -13,6 +13,7 @@ import {
   Receipt,
   Sparkles,
 } from 'lucide-react';
+import { SpendingInsights } from './SpendingInsights';
 import { BankAccount, SavingsAccount, Transaction, TransactionCategory, Budget } from '../../types/finance';
 
 interface OverviewProps {
@@ -87,9 +88,9 @@ export const Overview: React.FC<OverviewProps> = ({
       {/* 1. Global Balance & Flow Hero Bento */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Main Net Worth & Checking Balance Card */}
-        <div className="md:col-span-2 relative overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900/90 via-slate-900/50 to-[#0c1427] p-6 shadow-xl">
+        <div className="md:col-span-2 azulejo overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
           <div className="flex items-center justify-between gap-4 mb-4">
-            <span className="text-xs font-semibold tracking-wider uppercase text-slate-400">
+            <span className="text-xs font-semibold text-slate-400">
               Património Financeiro Total
             </span>
             <div className="flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
@@ -140,7 +141,7 @@ export const Overview: React.FC<OverviewProps> = ({
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-semibold tracking-wider uppercase text-slate-400">
+              <span className="text-xs font-semibold text-slate-400">
                 Fluxo Mensal
               </span>
               <span className="text-xs text-slate-400">
@@ -190,6 +191,8 @@ export const Overview: React.FC<OverviewProps> = ({
           </div>
         </div>
       </div>
+
+      <SpendingInsights transactions={transactions} categories={categories} />
 
       {/* 2. Quick Action Buttons Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

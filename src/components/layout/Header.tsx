@@ -30,16 +30,24 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#090d16]/90 backdrop-blur-md pt-safe">
+      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md pt-safe">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
           {/* Zone 1: Brand Wordmark */}
           <button
             onClick={() => onTabChange('overview')}
             className="flex items-center gap-2.5 text-left text-white whitespace-nowrap shrink-0 group focus:outline-none"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-sm shadow-emerald-500/20 group-hover:scale-105 transition-transform">
-              <span className="text-lg font-bold text-white tracking-tighter">K</span>
-            </div>
+            <svg viewBox="0 0 512 512" className="h-8 w-8 shrink-0" aria-hidden="true">
+              <rect width="512" height="512" rx="112" fill="#1F4FD8" />
+              <g fill="#fff">
+                <path d="M256 104 108 188v28h296v-28z" />
+                <rect x="132" y="244" width="48" height="136" rx="6" />
+                <rect x="232" y="244" width="48" height="136" rx="6" />
+                <rect x="332" y="244" width="48" height="136" rx="6" />
+                <rect x="104" y="396" width="304" height="32" rx="8" />
+              </g>
+              <circle cx="256" cy="162" r="18" fill="#F0B63A" />
+            </svg>
             <span className="text-lg font-bold tracking-tight text-white">Kofre</span>
           </button>
 
@@ -110,7 +118,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* iOS Safari Installation Guide Modal */}
       {showIOSModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-[#0f172a] p-6 shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
             <div className="flex items-center gap-3 mb-4">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
                 <Smartphone className="h-6 w-6" />

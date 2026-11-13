@@ -182,7 +182,7 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
         <div className="rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-5 flex flex-col justify-between hover:border-cyan-500/50 transition">
           <div>
             <div className="flex items-center justify-between text-xs mb-3">
-              <span className="font-bold text-cyan-400 uppercase tracking-wider text-[10px]">
+              <span className="font-bold text-cyan-400 text-[10px]">
                 Importação Direta
               </span>
               <span className="bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded text-[10px] font-medium border border-cyan-500/30">
@@ -209,7 +209,7 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 flex flex-col justify-between hover:border-slate-700 transition">
           <div>
             <div className="flex items-center justify-between text-xs mb-3">
-              <span className="font-bold text-amber-400 uppercase tracking-wider text-[10px]">
+              <span className="font-bold text-amber-400 text-[10px]">
                 Desktop + iPhone
               </span>
               <span className="bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded text-[10px] font-medium border border-amber-500/20">
@@ -389,7 +389,7 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
       {/* Manual Account Modal */}
       {isManualModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0f172a] p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
             <h3 className="text-base font-bold text-white mb-1">Adicionar Conta Manual</h3>
             <p className="text-xs text-slate-400 mb-4">
               Cria uma conta à ordem ou uma carteira de numerário para começares a gerir despesas.
@@ -471,7 +471,7 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
       {/* Import CSV / Statement Modal */}
       {isImportModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0f172a] p-6 shadow-2xl my-8">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl my-8">
             <h3 className="text-base font-bold text-white mb-1">Importar Extrato Bancário</h3>
             <p className="text-xs text-slate-400 mb-4">
               Carrega o ficheiro CSV descarregado do homebanking da Caixa, Millennium, Santander, ActivoBank, Revolut, etc.

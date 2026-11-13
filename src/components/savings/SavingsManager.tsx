@@ -204,7 +204,7 @@ export const SavingsManager: React.FC<SavingsManagerProps> = ({
 
       {/* Hero Savings KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900/90 to-emerald-950/20 p-5 shadow-xl">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
             <span>Total Poupado Acumulado</span>
             <PiggyBank className="h-4 w-4 text-emerald-400" />
@@ -435,7 +435,7 @@ export const SavingsManager: React.FC<SavingsManagerProps> = ({
       {/* Modal: Criar Nova Conta Poupança */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0f172a] p-6 shadow-2xl my-8">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl my-8">
             <h2 className="text-lg font-bold text-white mb-1">Criar Nova Conta Poupança</h2>
             <p className="text-xs text-slate-400 mb-4">
               Configura um cofre com meta monetária, taxa de juro e data limite.
@@ -606,7 +606,7 @@ export const SavingsManager: React.FC<SavingsManagerProps> = ({
       {/* Modal: Reforçar / Depositar na Conta Poupança */}
       {isDepositModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0f172a] p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
             <h2 className="text-lg font-bold text-white mb-1">Reforçar Conta Poupança</h2>
             <p className="text-xs text-slate-400 mb-4">
               Transfere saldo da tua conta à ordem para a conta poupança selecionada.
@@ -702,7 +702,7 @@ export const SavingsManager: React.FC<SavingsManagerProps> = ({
       {/* Modal: Resgatar de Poupança para Conta à Ordem */}
       {isWithdrawModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0f172a] p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
             <h2 className="text-lg font-bold text-white mb-1">Resgatar da Conta Poupança</h2>
             <p className="text-xs text-slate-400 mb-4">
               Transfere saldo do teu cofre de volta para a conta bancária à ordem.
