@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pt" class="dark">
+<html lang="pt">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Kofre - Gestor Financeiro & Poupança</title>
+    <title>Kofre — Gestão Patrimonial & Poupança</title>
     <script>
       // Initialize React Fast Refresh preamble synchronously before any ES module loads
       window.$RefreshReg$ = window.$RefreshReg$ || function () {};
@@ -34,24 +34,34 @@
         }
       });
     </script>
+    <script>
+      // Apply saved theme immediately to avoid FOUC
+      (function () {
+        try {
+          var saved = localStorage.getItem('kofre_theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta name="description" content="Gestor de despesas, saldo de contas bancárias, movimentos e contas poupança para Desktop e iOS." />
-    <meta property="og:title" content="Kofre - Gestor Financeiro & Poupança" />
+    <meta property="og:title" content="Kofre — Gestão Patrimonial & Poupança" />
     <meta property="og:description" content="Gestor de despesas, saldo de contas bancárias, movimentos e contas poupança para Desktop e iOS." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0a1226" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#F5F3EE" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Kofre" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg?v=2" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/25">
+  <body class="bg-[#F5F3EE] dark:bg-[#0D0F0E] text-[#141513] dark:text-[#F2EFE9] antialiased selection:bg-[#0C6B4D]/15 selection:text-[#0C6B4D] dark:selection:bg-[#34D399]/20 dark:selection:text-[#34D399]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

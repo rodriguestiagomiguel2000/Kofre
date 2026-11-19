@@ -16,8 +16,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 lg:hidden border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-md pb-safe">
-      <div className="grid grid-cols-5 h-16 items-center px-1">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 lg:hidden border-t border-[#E4E0D8] dark:border-white/[0.08] bg-[#FAF9F6]/95 dark:bg-[#131514]/95 backdrop-blur-md pb-safe">
+      <div className="grid grid-cols-5 h-14 items-center px-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -25,17 +25,20 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
             <button
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
-              className={`flex flex-col items-center justify-center min-h-[44px] py-1 transition-all ${
-                isActive ? 'text-emerald-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
+              className={`relative flex flex-col items-center justify-center min-h-[44px] py-1 transition-colors focus-visible:outline-none ${
+                isActive
+                  ? 'text-[#141513] dark:text-[#F2EFE9] font-semibold'
+                  : 'text-[#8B877E] dark:text-[#7D7970] hover:text-[#141513] dark:hover:text-[#F2EFE9]'
               }`}
             >
-              <div className="relative">
-                <Icon className={`h-5 w-5 transition-transform ${isActive ? 'scale-110 text-emerald-400' : ''}`} />
-                {isActive && (
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-400" />
-                )}
-              </div>
-              <span className="text-[10px] tracking-tight mt-1 truncate max-w-[58px]">
+              {isActive && (
+                <span className="absolute top-0 left-4 right-4 h-[2px] bg-[#0C6B4D] dark:bg-[#34D399]" />
+              )}
+              <Icon
+                className={`h-5 w-5 ${isActive ? 'text-[#0C6B4D] dark:text-[#34D399]' : ''}`}
+                strokeWidth={isActive ? 2.2 : 1.75}
+              />
+              <span className="text-[10px] tracking-tight mt-1 truncate max-w-[60px]">
                 {tab.label}
               </span>
             </button>

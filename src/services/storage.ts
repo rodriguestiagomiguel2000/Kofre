@@ -28,13 +28,13 @@ if (typeof window !== 'undefined' && localStorage.getItem('kofre_purged_simulate
   ].forEach((k) => {
     try {
       localStorage.removeItem(k);
-    } catch (e) {
+    } catch {
       // ignore
     }
   });
   try {
     localStorage.setItem('kofre_purged_simulated_v2', 'true');
-  } catch (e) {
+  } catch {
     // ignore
   }
 }
@@ -182,7 +182,6 @@ export const StorageService = {
     localStorage.setItem(STORAGE_KEYS.BANK_CONNECTIONS, JSON.stringify(conns));
   },
 
-  // Export all application data as JSON
   exportData(): string {
     const data = {
       version: 1,
@@ -198,7 +197,6 @@ export const StorageService = {
     return JSON.stringify(data, null, 2);
   },
 
-  // Import JSON backup
   importData(jsonString: string): boolean {
     try {
       const data = JSON.parse(jsonString);
@@ -216,18 +214,17 @@ export const StorageService = {
     }
   },
 
-  // Clear all data
   resetAll() {
     Object.values(STORAGE_KEYS).forEach((key) => {
       try {
         localStorage.removeItem(key);
-      } catch (e) {
+      } catch {
         // ignore
       }
     });
     try {
       localStorage.removeItem('kofre_sync_code');
-    } catch (e) {
+    } catch {
       // ignore
     }
   },

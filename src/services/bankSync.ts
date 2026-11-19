@@ -190,11 +190,7 @@ export function parseBankCSV(
       const parts = line.split(separator).map((s) => s.replace(/^["']|["']$/g, '').trim());
       if (parts.length < 3) continue;
 
-      // Typical PT formats:
-      // Date | Description | Amount | Balance
-      // or Date | ValueDate | Description | Debit | Credit | Balance
       let date = parts[0];
-      // Normalize PT date (DD-MM-YYYY or DD/MM/YYYY) to YYYY-MM-DD
       if (date.includes('/') || date.includes('-')) {
         const dparts = date.split(/[\/\-]/);
         if (dparts[0].length <= 2 && dparts[2] && dparts[2].length === 4) {
@@ -203,8 +199,7 @@ export function parseBankCSV(
       }
 
       const description = parts[1] || parts[2] || 'Movimento Importado';
-      
-      // Amount can be in parts[2] or debit/credit columns
+
       let rawAmount = parts[2] || '0';
       if (parts[3] && !isNaN(parseFloat(parts[3].replace(',', '.')))) {
         const debit = parseFloat(parts[2].replace(',', '.'));
@@ -216,7 +211,6 @@ export function parseBankCSV(
         }
       }
 
-      // Clean euro currency signs and format decimals
       const cleanedAmount = rawAmount.replace(/[^0-9,\.\-]/g, '').replace(',', '.');
       const numericAmount = parseFloat(cleanedAmount);
 

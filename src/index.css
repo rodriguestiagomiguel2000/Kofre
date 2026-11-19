@@ -1,93 +1,170 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
-  Tema Azulejo. As escalas slate/emerald/cyan/rose/amber do Tailwind são
-  redefinidas aqui (fora de qualquer @layer, por isso ganham ao tema por
-  omissão). Escuro por omissão; claro quando o sistema o pede.
-  slate = neutros (950 fundo, 900 superfície, 800 linhas, 400 texto secundário)
-  emerald/cyan = cobalto (acento) · rose = saída/erro · amber = aviso
-*/
-:root {
-  color-scheme: dark;
-
-  --color-slate-50: #f5f7fd;  --color-slate-100: #eaeffa; --color-slate-200: #d5dcec;
-  --color-slate-300: #bac4db; --color-slate-400: #9aa6c4; --color-slate-500: #6b7a9f;
-  --color-slate-600: #43547f; --color-slate-700: #2a3a63; --color-slate-800: #1d2a4b;
-  --color-slate-900: #0f1a33; --color-slate-950: #0a1226;
-
-  --color-emerald-50: #f3f6ff;  --color-emerald-100: #e8eeff; --color-emerald-200: #d5e0ff;
-  --color-emerald-300: #a9bfff; --color-emerald-400: #7c9dff; --color-emerald-500: #4a74ee;
-  --color-emerald-600: #3b63d6; --color-emerald-700: #2b4fc0; --color-emerald-800: #1e3a93;
-  --color-emerald-900: #162b6b; --color-emerald-950: #0f1e4d;
-
-  --color-cyan-300: #a9bfff; --color-cyan-400: #7c9dff; --color-cyan-500: #4a74ee; --color-cyan-950: #0f1e4d;
-
-  --color-rose-300: #ffb3be; --color-rose-400: #ff8fa0; --color-rose-500: #f0617a;
-  --color-amber-200: #fbe3a6; --color-amber-300: #f6cf72; --color-amber-400: #f0b63a;
-  --color-amber-500: #e0a526; --color-amber-950: #3a2a05;
-
-  --color-teal-700: #2b4fc0;
-
-  --font-sans: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.75rem;
-  --shadow-xl: 0 1px 2px rgb(0 0 0 / 0.12);
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-
-    --color-slate-50: #0a1226;  --color-slate-100: #0f1830; --color-slate-200: #1f2a44;
-    --color-slate-300: #424c66; --color-slate-400: #5b6580; --color-slate-500: #7a859f;
-    --color-slate-600: #a7b0c4; --color-slate-700: #cdd3e0; --color-slate-800: #e2e6ee;
-    --color-slate-900: #ffffff; --color-slate-950: #f6f7f9;
-
-    --color-emerald-50: #0f1e4d;  --color-emerald-100: #162b6b; --color-emerald-200: #1e3a93;
-    --color-emerald-300: #2b4fc0; --color-emerald-400: #1f4fd8; --color-emerald-500: #1f4fd8;
-    --color-emerald-600: #1a43b8; --color-emerald-700: #3b63d6; --color-emerald-800: #7c9dff;
-    --color-emerald-900: #d5e0ff; --color-emerald-950: #e8eefc;
-
-    --color-cyan-300: #2b4fc0; --color-cyan-400: #1f4fd8; --color-cyan-500: #1f4fd8; --color-cyan-950: #e8eefc;
-
-    --color-rose-300: #e0546b; --color-rose-400: #c42b45; --color-rose-500: #c42b45;
-    --color-amber-200: #7a4d00; --color-amber-300: #8a5700; --color-amber-400: #9a6200;
-    --color-amber-500: #b97a00; --color-amber-950: #fdf1d3;
-
-    --color-teal-700: #1a43b8;
-    --color-white: #0f1830;
-    --shadow-xl: 0 1px 2px rgb(15 24 48 / 0.06);
-  }
-  /* texto branco sobre superfícies de acento mantém-se branco */
-  [class*="bg-emerald-5"].text-white,
-  [class*="bg-emerald-6"].text-white,
-  [class*="bg-cyan-5"].text-white { color: #fff; }
-}
-
 @layer base {
   body {
-    font-family: var(--font-sans);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: #F5F3EE;
+    color: #141513;
+  }
+
+  .dark body {
+    background-color: #0D0F0E;
+    color: #F2EFE9;
+  }
+
+  .font-display {
+    font-family: 'Fraunces', Georgia, serif;
+    font-variation-settings: "opsz" 72;
+  }
+
+  .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-variant-numeric: tabular-nums;
-    -webkit-font-smoothing: antialiased;
   }
 }
 
-/* Cabeçalho do saldo: azulejo em linha fina, a esbater-se para baixo */
-.azulejo { position: relative; }
-.azulejo::before {
-  content: '';
-  position: absolute; inset: 0 0 auto 0; height: 180px;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='none' stroke='%233b63d6' stroke-opacity='.13' stroke-width='1'%3E%3Cpath d='M22 3c6 7 12 13 19 19-7 6-13 12-19 19-6-7-12-13-19-19 7-6 13-12 19-19z'/%3E%3Ccircle cx='22' cy='22' r='5'/%3E%3C/g%3E%3C/svg%3E");
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 90%);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 90%);
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
 }
-.azulejo > * { position: relative; }
+
+/* Signature Obsidian Vault Focal Surface */
+.surface-obsidian {
+  background-color: #131514;
+  background-image: linear-gradient(145deg, #191C1A 0%, #111312 58%, #0B0C0B 100%);
+}
+
+/* --- Hero Obsidian Surface Variations --- */
+.hero-surface-silk {
+  background-color: #131514;
+  background-image:
+    radial-gradient(ellipse 80% 90% at 88% 14%, rgba(52, 211, 153, 0.14) 0%, rgba(52, 211, 153, 0.03) 45%, transparent 72%),
+    radial-gradient(ellipse 65% 75% at 10% 92%, rgba(212, 175, 99, 0.08) 0%, transparent 65%),
+    linear-gradient(145deg, #191C1A 0%, #111312 58%, #0B0C0B 100%);
+}
+
+.hero-surface-matte {
+  background-color: #131514;
+  background-image: linear-gradient(145deg, #191C1A 0%, #111312 58%, #0B0C0B 100%);
+}
+
+.hero-surface-guilloche {
+  background-color: #131514;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 20 Q 30 5 60 20 T 120 20' fill='none' stroke='rgba(245,243,238,0.065)' stroke-width='1'/%3E%3Cpath d='M0 44 Q 30 29 60 44 T 120 44' fill='none' stroke='rgba(245,243,238,0.045)' stroke-width='1'/%3E%3C/svg%3E"),
+    linear-gradient(145deg, #191C1A 0%, #111312 58%, #0B0C0B 100%);
+  background-size: 120px 60px, 100% 100%;
+}
+
+.hero-surface-dots {
+  background-color: #131514;
+  background-image:
+    radial-gradient(rgba(245, 243, 238, 0.14) 1px, transparent 1px),
+    linear-gradient(145deg, #191C1A 0%, #111312 58%, #0B0C0B 100%);
+  background-size: 20px 20px, 100% 100%;
+}
+
+.hero-surface-grid,
+.bg-obsidian-grid {
+  background-color: #131514;
+  background-image:
+    linear-gradient(to right, rgba(245, 243, 238, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 243, 238, 0.045) 1px, transparent 1px),
+    linear-gradient(145deg, #191C1A 0%, #111312 58%, #0B0C0B 100%);
+  background-size: 32px 32px, 32px 32px, 100% 100%;
+}
+
+/* --- Studio / Card Blueprint Surface Variations (Light & Dark aware) --- */
+.studio-surface-silk {
+  background-color: #FAF9F6;
+  background-image:
+    radial-gradient(ellipse 90% 90% at 85% 18%, rgba(12, 107, 77, 0.08) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 70% at 12% 90%, rgba(212, 175, 99, 0.07) 0%, transparent 60%);
+}
+
+.dark .studio-surface-silk {
+  background-color: #121413;
+  background-image:
+    radial-gradient(ellipse 90% 90% at 85% 18%, rgba(52, 211, 153, 0.1) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 70% at 12% 90%, rgba(212, 175, 99, 0.06) 0%, transparent 60%);
+}
+
+.studio-surface-matte {
+  background-color: #FAF9F6;
+  background-image: linear-gradient(160deg, #FDFCF9 0%, #F3F0E8 100%);
+}
+
+.dark .studio-surface-matte {
+  background-color: #121413;
+  background-image: linear-gradient(160deg, #171A18 0%, #101211 100%);
+}
+
+.studio-surface-guilloche {
+  background-color: #FAF9F6;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 20 Q 30 5 60 20 T 120 20' fill='none' stroke='rgba(20,21,19,0.06)' stroke-width='1'/%3E%3Cpath d='M0 44 Q 30 29 60 44 T 120 44' fill='none' stroke='rgba(20,21,19,0.04)' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 120px 60px;
+}
+
+.dark .studio-surface-guilloche {
+  background-color: #121413;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cpath d='M0 20 Q 30 5 60 20 T 120 20' fill='none' stroke='rgba(242,239,233,0.06)' stroke-width='1'/%3E%3Cpath d='M0 44 Q 30 29 60 44 T 120 44' fill='none' stroke='rgba(242,239,233,0.04)' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 120px 60px;
+}
+
+.studio-surface-dots {
+  background-color: #FAF9F6;
+  background-image: radial-gradient(rgba(20, 21, 19, 0.13) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.dark .studio-surface-dots {
+  background-color: #121413;
+  background-image: radial-gradient(rgba(242, 239, 233, 0.12) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Warm Architectural Drafting Grid (Light & Dark aware) */
+.studio-surface-grid,
+.bg-stone-grid {
+  background-color: #FAF9F6;
+  background-image:
+    linear-gradient(to right, rgba(20, 21, 19, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 21, 19, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.dark .studio-surface-grid,
+.dark .bg-stone-grid {
+  background-color: #121413;
+  background-image:
+    linear-gradient(to right, rgba(242, 239, 233, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(242, 239, 233, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Subtle metallic card variants */
+.card-obsidian {
+  background-color: #131514;
+  background-image: linear-gradient(135deg, #1C1F1D 0%, #111312 65%, #0B0C0B 100%);
+}
+
+.card-forest {
+  background-color: #093E2D;
+  background-image: linear-gradient(135deg, #0E5A42 0%, #093E2D 65%, #062B1F 100%);
+}
+
+.card-slate {
+  background-color: #1A1C20;
+  background-image: linear-gradient(135deg, #2B2E33 0%, #1A1C20 65%, #121316 100%);
+}
 
 /* iOS Safe Area Utilities for PWA */
-.pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
-.pt-safe { padding-top: env(safe-area-inset-top, 16px); }
-.mb-safe { margin-bottom: env(safe-area-inset-bottom, 16px); }
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 16px);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 16px);
+}
+.mb-safe {
+  margin-bottom: env(safe-area-inset-bottom, 16px);
+}

@@ -51,7 +51,7 @@ export function hashSnapshot(s: Snapshot): string {
 function byId<T extends { id: string }>(remote: T[], local: T[]): T[] {
   const map = new Map<string, T>();
   for (const r of remote) map.set(r.id, r);
-  for (const l of local) map.set(l.id, l); // alterações locais pendentes ganham
+  for (const l of local) map.set(l.id, l);
   return [...map.values()];
 }
 

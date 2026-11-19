@@ -78,10 +78,8 @@ async function ebFetch(env: Env, path: string, init: { method: string; body?: un
   });
 }
 
-
 const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-// Procura o nome exato do banco na lista do Enable Banking (ex.: "Montepio" -> nome oficial).
 async function resolveAspsp(env: Env, wanted: string): Promise<{ name?: string; error?: string; status?: number }> {
   const res = await ebFetch(env, '/aspsps?country=PT', { method: 'GET' });
   if (!res.ok) return { error: await res.text(), status: res.status };
@@ -95,10 +93,7 @@ async function resolveAspsp(env: Env, wanted: string): Promise<{ name?: string; 
   return { name: hit.name };
 }
 
-// ---------------------------------------------------------------------------
-// Estado da app (um único documento, versionado) guardado em D1
-// ---------------------------------------------------------------------------
-const MAX_STATE_BYTES = 1_800_000; // limite de linha do D1 ~2 MB
+const MAX_STATE_BYTES = 1_800_000;
 let schemaReady: Promise<unknown> | null = null;
 
 function ensureSchema(env: Env) {
@@ -222,7 +217,6 @@ export default {
       return ebFetch(env, '/sessions', { method: 'POST', body: { code } });
     }
 
-    // Saldos e movimentos de uma conta ligada (só leitura)
     const acc = pathname.match(/^\/api\/enablebanking\/accounts\/([^/]+)\/(balances|transactions)$/);
     if (acc && request.method === 'GET') {
       const [, uid, kind] = acc;
@@ -238,8 +232,6 @@ export default {
       return ebFetch(env, `/accounts/${uid}/${kind}${q ? `?${q}` : ''}`, { method: 'GET' });
     }
 
-    // O Enable Banking não aceita parâmetros no redirect URL registado, por isso
-    // o banco regressa a /callback?code=...&state=... e reencaminhamos para a app.
     if (pathname === '/callback' && request.method === 'GET') {
       const target = new URL('/', url.origin);
       target.searchParams.set('tab', 'banks');

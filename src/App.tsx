@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Header } from './components/layout/Header';
+import { Sidebar } from './components/layout/Sidebar';
 import { BottomNav } from './components/layout/BottomNav';
 import { Overview } from './components/dashboard/Overview';
 import { TransactionList } from './components/transactions/TransactionList';
@@ -27,10 +28,58 @@ import { StorageService, buildCategories } from './services/storage';
 import { useCloudSync } from './hooks/useCloudSync';
 import { makeSnapshot, Snapshot } from './services/cloudSync';
 import { applyRules, normalizeText } from './services/categoryRules';
-import { EnableBanking, EBSession, mapTransactions, sessionToAccounts, sessionToConnection } from './services/enableBanking';
+import {
+  EnableBanking,
+  EBSession,
+  mapTransactions,
+  sessionToAccounts,
+  sessionToConnection,
+} from './services/enableBanking';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>('overview');
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    try {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab && ['overview', 'transactions', 'savings', 'banks', 'analytics'].includes(tab)) {
+        return tab;
+      }
+    } catch {
+      // ignore
+    }
+    return 'overview';
+  });
+
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('kofre_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'light';
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('kofre_theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#0D0F0E' : '#F5F3EE');
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   // Application Data States
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>(() =>
@@ -52,12 +101,21 @@ export default function App() {
   const [connections, setConnections] = useState<BankSyncConnection[]>(() =>
     StorageService.getBankConnections()
   );
-
   const [rules, setRules] = useState<CategoryRule[]>(() => StorageService.getRules());
   const [ebSession, setEbSession] = useState<EBSession | null>(() => EnableBanking.getSession());
 
-  // Sincronização automática entre aparelhos (D1)
-  const snapshot = makeSnapshot({ bankAccounts, savingsAccounts, transactions, budgets, connections, rules, customCategories, ebSession });
+  // Sincronização automática entre aparelhos
+  const snapshot = makeSnapshot({
+    bankAccounts,
+    savingsAccounts,
+    transactions,
+    budgets,
+    connections,
+    rules,
+    customCategories,
+    ebSession,
+  });
+
   const applySnapshot = (snap: Snapshot) => {
     setBankAccounts(snap.bankAccounts);
     setSavingsAccounts(snap.savingsAccounts);
@@ -69,9 +127,10 @@ export default function App() {
     setEbSession(snap.ebSession);
     EnableBanking.saveSession(snap.ebSession);
   };
+
   const cloud = useCloudSync(snapshot, applySnapshot);
 
-  // Sync state
+  // Sync & Toast states
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncToast, setSyncToast] = useState<string | null>(null);
 
@@ -79,7 +138,15 @@ export default function App() {
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [transactionModalType, setTransactionModalType] = useState<TransactionType>('expense');
 
-  // Regras de categorização: guardar e aplicar (também a movimentos novos de importações/sincronização)
+  // Show temporary toast feedback
+  const showToast = (message: string) => {
+    setSyncToast(message);
+    setTimeout(() => {
+      setSyncToast(null);
+    }, 3500);
+  };
+
+  // Regras de categorização: guardar e aplicar automaticamente a movimentos não bloqueados
   useEffect(() => {
     StorageService.saveRules(rules);
   }, [rules]);
@@ -93,7 +160,9 @@ export default function App() {
   }, [rules, transactions, categories]);
 
   const handleChangeCategory = (id: string, categoryId: string, rulePattern: string | null) => {
-    setTransactions((prev) => prev.map((t) => (t.id === id ? { ...t, categoryId, categoryLocked: true } : t)));
+    setTransactions((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, categoryId, categoryLocked: true } : t))
+    );
     const pattern = rulePattern ? normalizeText(rulePattern) : '';
     if (pattern.length >= 2) {
       setRules((prev) => {
@@ -112,15 +181,24 @@ export default function App() {
     }
   };
 
-  const handleCreateCategory = (name: string, color: string, type: 'expense' | 'income'): string => {
+  const handleCreateCategory = (
+    name: string,
+    color: string,
+    type: 'expense' | 'income'
+  ): string => {
     const id = `cat-${Date.now()}`;
-    setCustomCategories((prev) => [...prev, { id, name: name.trim(), icon: 'Tag', color, type }]);
+    setCustomCategories((prev) => [
+      ...prev,
+      { id, name: name.trim(), icon: 'Tag', color, type },
+    ]);
     return id;
   };
 
   const handleDeleteCategory = (id: string) => {
     setCustomCategories((prev) => prev.filter((c) => c.id !== id));
-    setTransactions((prev) => prev.map((t) => (t.categoryId === id ? { ...t, categoryId: 'other' } : t)));
+    setTransactions((prev) =>
+      prev.map((t) => (t.categoryId === id ? { ...t, categoryId: 'other' } : t))
+    );
     setRules((prev) => prev.filter((r) => r.categoryId !== id));
     setBudgets((prev) => prev.filter((b) => b.categoryId !== id));
   };
@@ -150,14 +228,6 @@ export default function App() {
     StorageService.saveBudgets(budgets);
   }, [budgets]);
 
-  // Show temporary toast feedback
-  const showToast = (message: string) => {
-    setSyncToast(message);
-    setTimeout(() => {
-      setSyncToast(null);
-    }, 3500);
-  };
-
   // Add new transaction
   const handleAddTransaction = (data: {
     description: string;
@@ -178,7 +248,6 @@ export default function App() {
 
     setTransactions((prev) => [newTx, ...prev]);
 
-    // Update account balances
     if (data.type === 'expense') {
       setBankAccounts((prev) =>
         prev.map((acc) =>
@@ -192,13 +261,11 @@ export default function App() {
         )
       );
     } else if (data.type === 'transfer') {
-      // Deduct from checking account
       setBankAccounts((prev) =>
         prev.map((acc) =>
           acc.id === data.accountId ? { ...acc, balance: acc.balance - data.amount } : acc
         )
       );
-      // Add to savings account if destination is a savings account
       if (data.destinationAccountId) {
         setSavingsAccounts((prev) =>
           prev.map((sav) =>
@@ -218,7 +285,6 @@ export default function App() {
     const tx = transactions.find((t) => t.id === id);
     if (!tx) return;
 
-    // Rollback balance adjustment
     if (tx.type === 'expense') {
       setBankAccounts((prev) =>
         prev.map((acc) => (acc.id === tx.accountId ? { ...acc, balance: acc.balance + tx.amount } : acc))
@@ -279,21 +345,18 @@ export default function App() {
 
     if (!fromAcc || !toSav) return;
 
-    // Deduct from bank account
     setBankAccounts((prev) =>
       prev.map((acc) =>
         acc.id === fromAccountId ? { ...acc, balance: acc.balance - amount } : acc
       )
     );
 
-    // Add to savings account
     setSavingsAccounts((prev) =>
       prev.map((sav) =>
         sav.id === toSavingsId ? { ...sav, currentAmount: sav.currentAmount + amount } : sav
       )
     );
 
-    // Record transaction
     const newTx: Transaction = {
       id: `tx-sav-${Date.now()}`,
       description: `Reforço Poupança: ${toSav.name}`,
@@ -323,7 +386,6 @@ export default function App() {
 
     if (!fromSav || !toAcc) return;
 
-    // Deduct from savings account
     setSavingsAccounts((prev) =>
       prev.map((sav) =>
         sav.id === fromSavingsId
@@ -332,14 +394,12 @@ export default function App() {
       )
     );
 
-    // Add to bank account
     setBankAccounts((prev) =>
       prev.map((acc) =>
         acc.id === toAccountId ? { ...acc, balance: acc.balance + amount } : acc
       )
     );
 
-    // Record transaction
     const newTx: Transaction = {
       id: `tx-resg-${Date.now()}`,
       description: `Resgate Poupança: ${fromSav.name}`,
@@ -370,7 +430,6 @@ export default function App() {
   const handleImportTransactions = (imported: Transaction[], accountId: string) => {
     setTransactions((prev) => [...imported, ...prev]);
 
-    // Adjust account balance based on net of imported
     const net = imported.reduce((sum, t) => {
       return t.type === 'income' ? sum + t.amount : sum - t.amount;
     }, 0);
@@ -382,24 +441,34 @@ export default function App() {
     showToast(`${imported.length} movimentos importados para a conta!`);
   };
 
-  // Reset all application data
+  // Reset all application data (confirmation handled inline in UI)
   const handleResetAllData = () => {
-    if (confirm('Tens a certeza que desejas apagar todos os dados locais? A aplicação ficará totalmente limpa e vazia.')) {
-      StorageService.resetAll();
-      setBankAccounts([]);
-      setSavingsAccounts([]);
-      setTransactions([]);
-      setBudgets([]);
-      setConnections([]);
-      setRules([]);
-      setCustomCategories([]);
-      setEbSession(null);
-      EnableBanking.saveSession(null);
-      showToast('Todos os dados foram removidos. Aplicação limpa.');
-    }
+    StorageService.resetAll();
+    setBankAccounts([]);
+    setSavingsAccounts([]);
+    setTransactions([]);
+    setBudgets([]);
+    setConnections([]);
+    setRules([]);
+    setCustomCategories([]);
+    setEbSession(null);
+    EnableBanking.saveSession(null);
+    showToast('Todos os dados foram removidos.');
   };
 
-  // Ligar ao banco (redireciona para a autorização no banco)
+  // Reload state after JSON backup import
+  const handleReloadBackup = () => {
+    setBankAccounts(StorageService.getBankAccounts());
+    setSavingsAccounts(StorageService.getSavingsAccounts());
+    setTransactions(StorageService.getTransactions());
+    setBudgets(StorageService.getBudgets());
+    setConnections(StorageService.getBankConnections());
+    setRules(StorageService.getRules());
+    setCustomCategories(StorageService.getCustomCategories());
+    showToast('Backup restaurado com sucesso.');
+  };
+
+  // Ligar ao banco via Enable Banking PSD2
   const handleConnectBank = async (bankName: string) => {
     try {
       await EnableBanking.startLinking(bankName);
@@ -426,17 +495,20 @@ export default function App() {
       }
 
       setBankAccounts((prev) => {
-        const others = prev.filter((a) => !updated.some((u) => u.externalId && u.externalId === a.externalId));
+        const others = prev.filter(
+          (a) => !updated.some((u) => u.externalId && u.externalId === a.externalId)
+        );
         return [...others, ...updated];
       });
-      let added = 0;
       setTransactions((prev) => {
         const known = new Set(prev.map((t) => t.bankReference).filter(Boolean));
         const fresh = newTx.filter((t) => !known.has(t.bankReference));
-        added = fresh.length;
         return [...fresh, ...prev];
       });
-      setConnections((prev) => [...prev.filter((c) => c.bankId !== 'montepio'), sessionToConnection(session, now)]);
+      setConnections((prev) => [
+        ...prev.filter((c) => c.bankId !== 'montepio'),
+        sessionToConnection(session, now),
+      ]);
       showToast(`Sincronizado: ${updated.length} conta(s) e movimentos dos últimos 90 dias.`);
     } catch (e: any) {
       showToast(e?.message || 'Erro ao sincronizar com o banco.');
@@ -466,11 +538,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sincronizar bancos
+  // Sincronizar bancos manualmente
   const handleSyncAllBanks = () => {
     const session = ebSession;
     if (!session) {
-      showToast('Sem banco ligado. Liga o Montepio no separador Contas ou importa um extrato CSV.');
+      showToast('Sem banco ligado. Liga o Montepio no separador Bancos & Dados ou importa um extrato CSV.');
       return;
     }
     if (new Date(session.validUntil).getTime() < Date.now()) {
@@ -480,110 +552,129 @@ export default function App() {
     void syncSession(session, bankAccounts);
   };
 
+  const checkingTotal = bankAccounts.reduce((sum, acc) => sum + acc.balance, 0);
+  const savingsTotal = savingsAccounts.reduce((sum, acc) => sum + acc.currentAmount, 0);
+  const netWorth = checkingTotal + savingsTotal;
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-emerald-500/20 selection:text-emerald-400">
-      {/* Top Header */}
-      <Header
+    <div className="min-h-screen bg-[#F5F3EE] dark:bg-[#0D0F0E] text-[#141513] dark:text-[#F2EFE9] flex selection:bg-[#0C6B4D]/15 selection:text-[#0C6B4D] dark:selection:bg-[#34D399]/20 dark:selection:text-[#34D399]">
+      {/* Desktop Architectural Sidebar */}
+      <Sidebar
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        onOpenNewTransaction={() => {
-          setTransactionModalType('expense');
-          setIsTransactionModalOpen(true);
-        }}
-        onSyncBanks={handleSyncAllBanks}
-        isSyncing={isSyncing}
+        netWorth={netWorth}
+        checkingTotal={checkingTotal}
+        savingsTotal={savingsTotal}
+        accountsCount={bankAccounts.length}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
-      {/* Main Content Viewport */}
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-24 lg:pb-12">
-        {activeTab === 'overview' && (
-          <Overview
-            bankAccounts={bankAccounts}
-            savingsAccounts={savingsAccounts}
-            transactions={transactions}
-            categories={categories}
-            budgets={budgets}
-            onOpenNewTransaction={(type) => {
-              setTransactionModalType(type || 'expense');
-              setIsTransactionModalOpen(true);
-            }}
-            onOpenTransferToSavings={(savingsId) => {
-              setActiveTab('savings');
-            }}
-            onOpenNewSavings={() => {
-              setActiveTab('savings');
-            }}
-            onOpenNewAccount={() => {
-              setActiveTab('banks');
-            }}
-            onNavigateToTab={setActiveTab}
-            onSyncBanks={handleSyncAllBanks}
-            isSyncing={isSyncing}
-          />
-        )}
+      {/* Workspace Column */}
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+        <Header
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          onOpenNewTransaction={() => {
+            setTransactionModalType('expense');
+            setIsTransactionModalOpen(true);
+          }}
+          onSyncBanks={handleSyncAllBanks}
+          isSyncing={isSyncing}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+        />
 
-        {activeTab === 'transactions' && (
-          <TransactionList
-            transactions={transactions}
-            bankAccounts={bankAccounts}
-            categories={categories}
-            onOpenNewTransaction={(type) => {
-              setTransactionModalType(type || 'expense');
-              setIsTransactionModalOpen(true);
-            }}
-            onDeleteTransaction={handleDeleteTransaction}
-            rules={rules}
-            onChangeCategory={handleChangeCategory}
-            onDeleteRule={handleDeleteRule}
-            customCategories={customCategories}
-            onCreateCategory={handleCreateCategory}
-            onDeleteCategory={handleDeleteCategory}
-            onOpenImportModal={() => {
-              setActiveTab('banks');
-            }}
-          />
-        )}
+        <main className="flex-1 mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-10 pt-8 pb-24 lg:pb-14">
+          {activeTab === 'overview' && (
+            <Overview
+              bankAccounts={bankAccounts}
+              savingsAccounts={savingsAccounts}
+              transactions={transactions}
+              categories={categories}
+              budgets={budgets}
+              onOpenNewTransaction={(type) => {
+                setTransactionModalType(type || 'expense');
+                setIsTransactionModalOpen(true);
+              }}
+              onOpenTransferToSavings={() => {
+                setActiveTab('savings');
+              }}
+              onOpenNewSavings={() => {
+                setActiveTab('savings');
+              }}
+              onOpenNewAccount={() => {
+                setActiveTab('banks');
+              }}
+              onNavigateToTab={setActiveTab}
+            />
+          )}
 
-        {activeTab === 'savings' && (
-          <SavingsManager
-            savingsAccounts={savingsAccounts}
-            bankAccounts={bankAccounts}
-            onCreateSavings={handleCreateSavings}
-            onUpdateSavings={handleUpdateSavings}
-            onDeleteSavings={handleDeleteSavings}
-            onTransfer={handleTransferToSavings}
-            onWithdraw={handleWithdrawFromSavings}
-          />
-        )}
+          {activeTab === 'transactions' && (
+            <TransactionList
+              transactions={transactions}
+              bankAccounts={bankAccounts}
+              categories={categories}
+              onOpenNewTransaction={(type) => {
+                setTransactionModalType(type || 'expense');
+                setIsTransactionModalOpen(true);
+              }}
+              onDeleteTransaction={handleDeleteTransaction}
+              onOpenImportModal={() => {
+                setActiveTab('banks');
+              }}
+              rules={rules}
+              onChangeCategory={handleChangeCategory}
+              onDeleteRule={handleDeleteRule}
+              customCategories={customCategories}
+              onCreateCategory={handleCreateCategory}
+              onDeleteCategory={handleDeleteCategory}
+            />
+          )}
 
-        {activeTab === 'banks' && (
-          <BankConnectionHub
-            bankAccounts={bankAccounts}
-            connections={connections}
-            onAddManualAccount={handleAddManualAccount}
-            onImportTransactions={handleImportTransactions}
-            onConnectBank={handleConnectBank}
-            cloudStatus={cloud.status}
-            onCloudSyncNow={() => void cloud.syncNow()}
-            isSyncing={isSyncing}
-            onResetAllData={handleResetAllData}
-          />
-        )}
+          {activeTab === 'savings' && (
+            <SavingsManager
+              savingsAccounts={savingsAccounts}
+              bankAccounts={bankAccounts}
+              onCreateSavings={handleCreateSavings}
+              onUpdateSavings={handleUpdateSavings}
+              onDeleteSavings={handleDeleteSavings}
+              onTransfer={handleTransferToSavings}
+              onWithdraw={handleWithdrawFromSavings}
+            />
+          )}
 
-        {activeTab === 'analytics' && (
-          <AnalyticsView
-            transactions={transactions}
-            categories={categories}
-            budgets={budgets}
-          />
-        )}
-      </main>
+          {activeTab === 'banks' && (
+            <BankConnectionHub
+              bankAccounts={bankAccounts}
+              connections={connections}
+              onAddManualAccount={handleAddManualAccount}
+              onImportTransactions={handleImportTransactions}
+              onConnectBank={handleConnectBank}
+              cloudStatus={cloud.status}
+              onCloudSyncNow={() => void cloud.syncNow()}
+              isSyncing={isSyncing}
+              onResetAllData={handleResetAllData}
+              onReloadBackup={handleReloadBackup}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+            />
+          )}
+
+          {activeTab === 'analytics' && (
+            <AnalyticsView
+              transactions={transactions}
+              categories={categories}
+              budgets={budgets}
+            />
+          )}
+        </main>
+      </div>
 
       {/* Toast Feedback Notification */}
       {syncToast && (
-        <div className="fixed top-20 right-4 z-50 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-emerald-400 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>{syncToast}</span>
+        <div className="fixed top-20 right-4 lg:right-8 z-50 rounded-xl border border-[#141513]/15 dark:border-white/[0.12] bg-[#141513] dark:bg-[#1E211F] px-4 py-2.5 text-xs font-medium text-[#F5F3EE] shadow-lg">
+          {syncToast}
         </div>
       )}
 

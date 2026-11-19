@@ -1,174 +1,104 @@
-import React, { useState } from 'react';
-import { Plus, Download, RefreshCw, Smartphone } from 'lucide-react';
-import { usePWAInstall } from '../../hooks/usePWAInstall';
+import React from 'react';
+import { Plus, Moon, Sun, RefreshCw } from 'lucide-react';
+import { BankSymbol } from '../common/BankSymbol';
 
 interface HeaderProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   onOpenNewTransaction: () => void;
-  onSyncBanks: () => void;
-  isSyncing: boolean;
+  onSyncBanks?: () => void;
+  isSyncing?: boolean;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }
+
+const TAB_LABELS: Record<string, string> = {
+  overview: 'Visão Geral',
+  transactions: 'Movimentos',
+  savings: 'Cofres de Poupança',
+  banks: 'Bancos & Dados',
+  analytics: 'Estatísticas',
+};
 
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onTabChange,
   onOpenNewTransaction,
   onSyncBanks,
-  isSyncing,
+  isSyncing = false,
+  theme,
+  onToggleTheme,
 }) => {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-  const [showIOSModal, setShowIOSModal] = useState(false);
-
-  const navItems = [
-    { id: 'overview', label: 'Visão Geral' },
-    { id: 'transactions', label: 'Movimentos' },
-    { id: 'savings', label: 'Poupanças' },
-    { id: 'banks', label: 'Bancos & Open Banking' },
-    { id: 'analytics', label: 'Estatísticas' },
-  ];
+  const monthLabel = new Intl.DateTimeFormat('pt-PT', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
 
   return (
-    <>
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md pt-safe">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
-          {/* Zone 1: Brand Wordmark */}
+    <header className="sticky top-0 z-20 border-b border-[#E4E0D8] dark:border-white/[0.08] bg-[#F5F3EE]/90 dark:bg-[#0D0F0E]/90 backdrop-blur-md pt-safe">
+      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-10">
+        {/* Zone 1: Mobile Brand / Desktop Contextual Breadcrumb */}
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={() => onTabChange('overview')}
-            className="flex items-center gap-2.5 text-left text-white whitespace-nowrap shrink-0 group focus:outline-none"
+            className="flex lg:hidden items-center gap-2 text-[#141513] dark:text-[#F2EFE9] whitespace-nowrap shrink-0"
           >
-            <svg viewBox="0 0 512 512" className="h-8 w-8 shrink-0" aria-hidden="true">
-              <rect width="512" height="512" rx="112" fill="#1F4FD8" />
-              <g fill="#fff">
-                <path d="M256 104 108 188v28h296v-28z" />
-                <rect x="132" y="244" width="48" height="136" rx="6" />
-                <rect x="232" y="244" width="48" height="136" rx="6" />
-                <rect x="332" y="244" width="48" height="136" rx="6" />
-                <rect x="104" y="396" width="304" height="32" rx="8" />
-              </g>
-              <circle cx="256" cy="162" r="18" fill="#F0B63A" />
-            </svg>
-            <span className="text-lg font-bold tracking-tight text-white">Kofre</span>
+            <BankSymbol bankId="kofre" size={28} />
+            <span className="font-display text-lg font-semibold tracking-tight">Kofre</span>
           </button>
 
-          {/* Zone 2: 4-5 Navigation Links (Desktop) */}
-          <nav className="hidden lg:flex items-center gap-8 text-sm font-medium text-slate-400">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => onTabChange(item.id)}
-                className={`whitespace-nowrap shrink-0 transition-colors py-1 ${
-                  activeTab === item.id
-                    ? 'text-emerald-400 font-semibold border-b-2 border-emerald-400'
-                    : 'hover:text-slate-200'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+          <div className="hidden lg:flex items-center gap-2 text-sm">
+            <span className="text-[#7A766D] dark:text-[#8B877E]">Kofre</span>
+            <span aria-hidden="true" className="text-[#C8C2B6] dark:text-white/25">/</span>
+            <span className="font-medium text-[#141513] dark:text-[#F2EFE9]">{TAB_LABELS[activeTab] || 'Visão Geral'}</span>
+          </div>
+        </div>
 
-          {/* Zone 3: 1 Primary Action + PWA / Sync shortcuts */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            {/* Quick Bank Sync button */}
+        {/* Zone 2: Live Calendar Context */}
+        <div className="hidden sm:block text-xs text-[#6B6860] dark:text-[#9A968C] capitalize whitespace-nowrap shrink-0">
+          {monthLabel}
+        </div>
+
+        {/* Zone 3: Sync, Mobile Theme Switch & Primary Action */}
+        <div className="flex items-center gap-2 shrink-0">
+          {onSyncBanks && (
             <button
               onClick={onSyncBanks}
               disabled={isSyncing}
               title="Sincronizar com contas bancárias"
-              className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition disabled:opacity-50"
+              className="flex h-9 items-center gap-1.5 rounded-xl border border-[#DCD7CD] dark:border-white/[0.12] bg-white dark:bg-[#151817] px-3 text-xs font-semibold text-[#141513] dark:text-[#F2EFE9] hover:bg-[#FAF9F6] dark:hover:bg-[#1E211F] transition disabled:opacity-50 whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin text-emerald-400' : ''}`} />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${
+                  isSyncing ? 'animate-spin text-[#0C6B4D] dark:text-[#34D399]' : 'text-[#5A5750] dark:text-[#9A968C]'
+                }`}
+              />
               <span className="hidden sm:inline">Sincronizar</span>
             </button>
+          )}
 
-            {/* PWA Install Button for Chrome/Desktop */}
-            {!isInstalled && isInstallable && (
-              <button
-                onClick={install}
-                className="flex h-9 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-xs font-medium text-emerald-400 hover:bg-emerald-500/20 transition"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Instalar App</span>
-              </button>
+          <button
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+            title={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+            className="flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-[#DCD7CD] dark:border-white/[0.12] bg-white dark:bg-[#151817] text-[#141513] dark:text-[#F2EFE9] hover:bg-[#FAF9F6] dark:hover:bg-[#1E211F] transition shrink-0"
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4 text-[#D4AF63]" />
+            ) : (
+              <Moon className="h-4 w-4 text-[#5A5750]" />
             )}
+          </button>
 
-            {/* PWA Install Button for iOS */}
-            {!isInstalled && isIOS && (
-              <button
-                onClick={() => setShowIOSModal(true)}
-                className="flex h-9 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-xs font-medium text-emerald-400 hover:bg-emerald-500/20 transition"
-              >
-                <Smartphone className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Instalar no iPhone</span>
-              </button>
-            )}
-
-            {/* Primary Action Button */}
-            <button
-              onClick={onOpenNewTransaction}
-              className="flex h-9 items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 text-xs font-semibold text-slate-950 shadow-sm shadow-emerald-500/25 hover:bg-emerald-400 active:scale-[0.98] transition whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Novo Movimento</span>
-            </button>
-          </div>
+          <button
+            onClick={onOpenNewTransaction}
+            className="flex h-9 items-center gap-1.5 rounded-xl bg-[#141513] dark:bg-[#F2EFE9] px-4 text-xs font-semibold text-[#F5F3EE] dark:text-[#111312] hover:bg-[#272926] dark:hover:bg-white active:scale-[0.98] transition whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0C6B4D]/50 dark:focus-visible:ring-[#34D399]/60"
+          >
+            <Plus className="h-3.5 w-3.5 text-[#34D399] dark:text-[#0C6B4D]" strokeWidth={2.5} />
+            <span>Novo Movimento</span>
+          </button>
         </div>
-      </header>
-
-      {/* iOS Safari Installation Guide Modal */}
-      {showIOSModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-                <Smartphone className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-semibold text-white">Instalar no iPhone / iPad</h3>
-                <p className="text-xs text-slate-400">Aplicação PWA 100% nativa</p>
-              </div>
-            </div>
-
-            <div className="space-y-3.5 text-sm text-slate-300">
-              <div className="flex items-start gap-3 rounded-lg bg-slate-900/80 p-3 border border-slate-800">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-bold text-slate-950">
-                  1
-                </span>
-                <p className="text-xs leading-relaxed">
-                  No Safari do iPhone, toca no botão <strong>Partilhar</strong>{' '}
-                  <span className="inline-block px-1 bg-slate-800 rounded text-slate-200">⎋ ou [↑]</span> na barra inferior.
-                </p>
-              </div>
-
-              <div className="flex items-start gap-3 rounded-lg bg-slate-900/80 p-3 border border-slate-800">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-bold text-slate-950">
-                  2
-                </span>
-                <p className="text-xs leading-relaxed">
-                  Desliza para baixo no menu e seleciona{' '}
-                  <strong className="text-emerald-400">"Ecrã principal"</strong> (Add to Home Screen).
-                </p>
-              </div>
-
-              <div className="flex items-start gap-3 rounded-lg bg-slate-900/80 p-3 border border-slate-800">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[11px] font-bold text-slate-950">
-                  3
-                </span>
-                <p className="text-xs leading-relaxed">
-                  Toca em <strong>"Adicionar"</strong> no canto superior direito para aceder instantaneamente sem barra de endereço.
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setShowIOSModal(false)}
-              className="mt-5 w-full rounded-xl bg-slate-800 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-700 transition"
-            >
-              Entendido
-            </button>
-          </div>
-        </div>
-      )}
-    </>
+      </div>
+    </header>
   );
 };
