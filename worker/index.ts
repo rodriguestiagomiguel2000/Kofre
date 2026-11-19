@@ -6,6 +6,9 @@ interface Env {
   DB: D1Database;
   ENABLEBANKING_APP_ID?: string;
   ENABLEBANKING_KEY_PEM?: string;
+  TRADING212_API_KEY?: string;
+  TRADING212_API_SECRET?: string;
+  TRADING212_ENV?: string;
 }
 
 const json = (data: unknown, status = 200) =>
@@ -238,6 +241,62 @@ export default {
       target.searchParams.set('enablebanking_callback', 'true');
       for (const [k, v] of url.searchParams) target.searchParams.set(k, v);
       return Response.redirect(target.toString(), 302);
+    }
+
+    if (pathname === '/api/trading212/status' && request.method === 'GET') {
+      const apiKey = (env.TRADING212_API_KEY || '').trim();
+      const t212Env = env.TRADING212_ENV === 'demo' ? 'demo' : 'live';
+      return json({
+        configured: apiKey.length > 0,
+        env: t212Env,
+        provider: 'Trading 212 Public API v0',
+      });
+    }
+
+    if (pathname === '/api/trading212/sync' && request.method === 'POST') {
+      const apiKey = (env.TRADING212_API_KEY || '').trim();
+      const apiSecret = (env.TRADING212_API_SECRET || '').trim();
+      if (!apiKey) {
+        return json(
+          { error: 'Trading 212 não configurado no servidor (define TRADING212_API_KEY e TRADING212_API_SECRET).' },
+          400,
+        );
+      }
+      const t212Env = env.TRADING212_ENV === 'demo' ? 'demo' : 'live';
+      const baseUrl = t212Env === 'demo' ? 'https://demo.trading212.com' : 'https://live.trading212.com';
+      const authHeader = apiSecret ? `Basic ${btoa(`${apiKey}:${apiSecret}`)}` : apiKey;
+      const headers = { Authorization: authHeader, Accept: 'application/json' };
+
+      try {
+        let summaryRes = await fetch(`${baseUrl}/api/v0/equity/account/summary`, { headers });
+        if (summaryRes.status === 404) {
+          summaryRes = await fetch(`${baseUrl}/api/v0/equity/account/cash`, { headers });
+        }
+        if (!summaryRes.ok) {
+          const text = await summaryRes.text();
+          return json({ error: `Trading 212 respondeu ${summaryRes.status}: ${text || summaryRes.statusText}` }, summaryRes.status);
+        }
+        const accountSummary = await summaryRes.json();
+
+        let positionsRes = await fetch(`${baseUrl}/api/v0/equity/positions`, { headers });
+        if (positionsRes.status === 404) {
+          positionsRes = await fetch(`${baseUrl}/api/v0/equity/portfolio`, { headers });
+        }
+        if (!positionsRes.ok) {
+          const text = await positionsRes.text();
+          return json({ error: `Erro ao ler posições Trading 212 (${positionsRes.status}): ${text || positionsRes.statusText}` }, positionsRes.status);
+        }
+        const positions = await positionsRes.json();
+
+        return json({
+          env: t212Env,
+          syncedAt: new Date().toISOString(),
+          accountSummary,
+          positions: Array.isArray(positions) ? positions : [],
+        });
+      } catch (e: any) {
+        return json({ error: e?.message || 'Falha de ligação à API Trading 212.' }, 502);
+      }
     }
 
     if (pathname === '/api/state') {

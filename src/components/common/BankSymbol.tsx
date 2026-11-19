@@ -16,6 +16,11 @@ export function resolveBankId(bankId?: string, bankName?: string): string {
   if (raw.includes('revolut')) return 'revolut';
   if (raw.includes('moey') || raw.includes('credito agricola')) return 'moey';
   if (raw.includes('bankinter')) return 'bankinter';
+  if (raw.includes('trading212') || raw.includes('trading 212') || raw.includes('t212')) return 'trading212';
+  if (raw.includes('traderepublic') || raw.includes('trade republic')) return 'traderepublic';
+  if (raw.includes('degiro')) return 'degiro';
+  if (raw.includes('xtb')) return 'xtb';
+  if (raw.includes('ibkr') || raw.includes('interactive brokers')) return 'ibkr';
   return 'kofre';
 }
 
@@ -140,6 +145,109 @@ export const BankSymbol: React.FC<BankSymbolProps> = ({
           <path d="M13.3 14.3V21.5" stroke="#0F172A" strokeWidth="2.4" strokeLinecap="round" />
           <path d="M23.5 10.5V17" stroke="#0F172A" strokeWidth="2.5" strokeLinecap="round" />
           <circle cx="23.5" cy="21" r="1.45" fill="#0F172A" />
+        </svg>
+      );
+
+    case 'trading212':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+          className={`shrink-0 ${className}`}
+        >
+          <rect width="32" height="32" rx="8" fill="#0B1622" />
+          <path
+            d="M6.5 11.5H15.5M11 11.5V22"
+            stroke="#00A7E1"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
+          <path
+            d="M17.5 13.5C17.5 11.8 18.8 10.8 20.6 10.8C22.4 10.8 23.6 11.8 23.6 13.4C23.6 15.2 21.7 16.7 18.1 20.8H24.2"
+            stroke="#FFFFFF"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+
+    case 'traderepublic':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+          className={`shrink-0 ${className}`}
+        >
+          <rect width="32" height="32" rx="8" fill="#111111" />
+          <path
+            d="M6.5 10.5H14.5M10.5 10.5V22"
+            stroke="#FFFFFF"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M17 22V10.5H21.2C23.2 10.5 24.4 11.6 24.4 13.3C24.4 14.9 23.4 15.9 21.6 16.2L24.8 22H22L19.1 16.4H19.4V22H17Z"
+            fill="#FFFFFF"
+          />
+        </svg>
+      );
+
+    case 'degiro':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+          className={`shrink-0 ${className}`}
+        >
+          <rect width="32" height="32" rx="8" fill="#009FE3" />
+          <rect x="7" y="10.5" width="18" height="3.2" rx="1" fill="#FFFFFF" />
+          <rect x="7" y="18.3" width="18" height="3.2" rx="1" fill="#004C7A" />
+        </svg>
+      );
+
+    case 'xtb':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+          className={`shrink-0 ${className}`}
+        >
+          <rect width="32" height="32" rx="8" fill="#121417" />
+          <path
+            d="M9.5 10.5L22.5 21.5M22.5 10.5L9.5 21.5"
+            stroke="#EB1C24"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+
+    case 'ibkr':
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 32 32"
+          fill="none"
+          aria-hidden="true"
+          className={`shrink-0 ${className}`}
+        >
+          <rect width="32" height="32" rx="8" fill="#1F242B" />
+          <path d="M11 23V13L18 9V23H11Z" fill="#D81E26" />
+          <circle cx="20.5" cy="18.5" r="3" fill="#D81E26" />
         </svg>
       );
 

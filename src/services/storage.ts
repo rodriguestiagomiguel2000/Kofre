@@ -1,4 +1,4 @@
-import { BankAccount, SavingsAccount, Transaction, TransactionCategory, Budget, BankSyncConnection, CategoryRule } from '../types/finance';
+import { BankAccount, SavingsAccount, Transaction, TransactionCategory, Budget, BankSyncConnection, CategoryRule, InvestmentAccount, InvestmentPosition } from '../types/finance';
 
 const STORAGE_KEYS = {
   BANK_ACCOUNTS: 'kofre_bank_accounts_v2',
@@ -9,6 +9,8 @@ const STORAGE_KEYS = {
   BANK_CONNECTIONS: 'kofre_bank_connections_v2',
   CATEGORY_RULES: 'kofre_category_rules_v1',
   CUSTOM_CATEGORIES: 'kofre_custom_categories_v1',
+  INVESTMENT_ACCOUNTS: 'kofre_investment_accounts_v1',
+  INVESTMENT_POSITIONS: 'kofre_investment_positions_v1',
 };
 
 // Auto-purge any residual mock / simulated data from earlier sessions
@@ -182,6 +184,34 @@ export const StorageService = {
     localStorage.setItem(STORAGE_KEYS.BANK_CONNECTIONS, JSON.stringify(conns));
   },
 
+  getInvestmentAccounts(): InvestmentAccount[] {
+    const raw = localStorage.getItem(STORAGE_KEYS.INVESTMENT_ACCOUNTS);
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  },
+
+  saveInvestmentAccounts(accounts: InvestmentAccount[]) {
+    localStorage.setItem(STORAGE_KEYS.INVESTMENT_ACCOUNTS, JSON.stringify(accounts));
+  },
+
+  getInvestmentPositions(): InvestmentPosition[] {
+    const raw = localStorage.getItem(STORAGE_KEYS.INVESTMENT_POSITIONS);
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  },
+
+  saveInvestmentPositions(positions: InvestmentPosition[]) {
+    localStorage.setItem(STORAGE_KEYS.INVESTMENT_POSITIONS, JSON.stringify(positions));
+  },
+
   exportData(): string {
     const data = {
       version: 1,
@@ -193,6 +223,8 @@ export const StorageService = {
       bankConnections: this.getBankConnections(),
       categoryRules: this.getRules(),
       customCategories: this.getCustomCategories(),
+      investmentAccounts: this.getInvestmentAccounts(),
+      investmentPositions: this.getInvestmentPositions(),
     };
     return JSON.stringify(data, null, 2);
   },
@@ -207,6 +239,8 @@ export const StorageService = {
       if (data.bankConnections) this.saveBankConnections(data.bankConnections);
       if (data.categoryRules) this.saveRules(data.categoryRules);
       if (data.customCategories) this.saveCustomCategories(data.customCategories);
+      if (data.investmentAccounts) this.saveInvestmentAccounts(data.investmentAccounts);
+      if (data.investmentPositions) this.saveInvestmentPositions(data.investmentPositions);
       return true;
     } catch (e) {
       console.error('Failed to import backup JSON', e);

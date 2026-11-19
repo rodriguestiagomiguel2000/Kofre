@@ -1,4 +1,4 @@
-import { BankAccount, BankSyncConnection, Budget, CategoryRule, SavingsAccount, Transaction, TransactionCategory } from '../types/finance';
+import { BankAccount, BankSyncConnection, Budget, CategoryRule, InvestmentAccount, InvestmentPosition, SavingsAccount, Transaction, TransactionCategory } from '../types/finance';
 import type { EBSession } from './enableBanking';
 
 export interface Snapshot {
@@ -9,6 +9,8 @@ export interface Snapshot {
   connections: BankSyncConnection[];
   rules: CategoryRule[];
   customCategories: TransactionCategory[];
+  investmentAccounts: InvestmentAccount[];
+  investmentPositions: InvestmentPosition[];
   ebSession: EBSession | null;
 }
 
@@ -24,6 +26,8 @@ export function makeSnapshot(s: Partial<Snapshot>): Snapshot {
     connections: s.connections ?? [],
     rules: s.rules ?? [],
     customCategories: s.customCategories ?? [],
+    investmentAccounts: s.investmentAccounts ?? [],
+    investmentPositions: s.investmentPositions ?? [],
     ebSession: s.ebSession ?? null,
   };
 }
@@ -34,7 +38,9 @@ export function isEmpty(s: Snapshot): boolean {
     s.savingsAccounts.length === 0 &&
     s.transactions.length === 0 &&
     s.budgets.length === 0 &&
-    s.connections.length === 0
+    s.connections.length === 0 &&
+    (s.investmentAccounts?.length ?? 0) === 0 &&
+    (s.investmentPositions?.length ?? 0) === 0
   );
 }
 
@@ -80,6 +86,8 @@ export function mergeSnapshots(remote: Snapshot, local: Snapshot): Snapshot {
     connections: [...conns.values()],
     rules: byId(remote.rules ?? [], local.rules ?? []),
     customCategories: byId(remote.customCategories ?? [], local.customCategories ?? []),
+    investmentAccounts: byId(remote.investmentAccounts ?? [], local.investmentAccounts ?? []),
+    investmentPositions: byId(remote.investmentPositions ?? [], local.investmentPositions ?? []),
     ebSession,
   });
 }

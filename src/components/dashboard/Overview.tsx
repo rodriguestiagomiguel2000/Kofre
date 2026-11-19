@@ -8,13 +8,16 @@ import {
   Upload,
   PiggyBank,
 } from 'lucide-react';
-import { BankAccount, SavingsAccount, Transaction, TransactionCategory, Budget } from '../../types/finance';
+import { BankAccount, SavingsAccount, Transaction, TransactionCategory, Budget, InvestmentAccount, InvestmentPosition } from '../../types/finance';
 import { SpendingInsights } from './SpendingInsights';
 import { BankSymbol } from '../common/BankSymbol';
+import { getPortfolioTotals, getPositionMetrics } from '../../services/investments';
 
 interface OverviewProps {
   bankAccounts: BankAccount[];
   savingsAccounts: SavingsAccount[];
+  investmentAccounts: InvestmentAccount[];
+  investmentPositions: InvestmentPosition[];
   transactions: Transaction[];
   categories: TransactionCategory[];
   budgets: Budget[];
@@ -30,6 +33,8 @@ const CARD_FINISHES = ['card-obsidian', 'card-forest', 'card-slate'];
 export const Overview: React.FC<OverviewProps> = ({
   bankAccounts,
   savingsAccounts,
+  investmentAccounts,
+  investmentPositions,
   transactions,
   categories,
   onOpenNewTransaction,
@@ -40,7 +45,11 @@ export const Overview: React.FC<OverviewProps> = ({
 }) => {
   const totalCheckingBalance = bankAccounts.reduce((sum, acc) => sum + acc.balance, 0);
   const totalSavingsBalance = savingsAccounts.reduce((sum, acc) => sum + acc.currentAmount, 0);
-  const netWorth = totalCheckingBalance + totalSavingsBalance;
+  const portfolioTotals = useMemo(
+    () => getPortfolioTotals(investmentAccounts, investmentPositions),
+    [investmentAccounts, investmentPositions]
+  );
+  const netWorth = totalCheckingBalance + totalSavingsBalance + portfolioTotals.totalValue;
 
   const now = new Date();
   const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -94,32 +103,54 @@ export const Overview: React.FC<OverviewProps> = ({
           <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/[0.1]">
             <div>
               <div className="flex items-center justify-between gap-4">
-                <p className="text-xs font-medium text-[#B8B4AA]">Património líquido total</p>
+                <p className="text-xs font-medium text-[#B8B4AA]">
+                  Saldo à ordem · {bankAccounts.length} {bankAccounts.length === 1 ? 'conta' : 'contas'}
+                </p>
                 <span className="text-xs font-mono text-[#D4AF63]">EUR</span>
               </div>
 
-              <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.04] font-semibold tracking-tight text-white tabular-nums">
-                {formatEuro(netWorth)}
+              <h1 className="mt-3 font-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.04] font-semibold tracking-tight text-white tabular-nums">
+                {formatEuro(totalCheckingBalance)}
               </h1>
 
-              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#B8B4AA]">
-                <span>
-                  À ordem{' '}
-                  <strong className="font-medium text-white font-mono tabular-nums ml-1">
-                    {formatEuro(totalCheckingBalance)}
-                  </strong>
-                </span>
-                <span aria-hidden="true" className="text-white/25">/</span>
-                <span>
-                  Poupanças{' '}
-                  <strong className="font-medium text-[#34D399] font-mono tabular-nums ml-1">
+              <div className="mt-6 pt-5 border-t border-white/[0.1] grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                <div>
+                  <span className="text-[11px] font-medium text-[#A39F95] block">
+                    Património líquido total
+                  </span>
+                  <p className="mt-1 font-display text-xl sm:text-2xl font-semibold text-white tabular-nums">
+                    {formatEuro(netWorth)}
+                  </p>
+                  <span className="text-[11px] text-[#8B877E]">À ordem + Poupanças + Invest.</span>
+                </div>
+
+                <div className="sm:border-l sm:border-white/[0.08] sm:pl-5">
+                  <span className="text-[11px] font-medium text-[#A39F95] block">
+                    Poupanças · {savingsAccounts.length} {savingsAccounts.length === 1 ? 'cofre' : 'cofres'}
+                  </span>
+                  <p className="mt-1 font-display text-xl sm:text-2xl font-semibold text-[#34D399] tabular-nums">
                     {formatEuro(totalSavingsBalance)}
-                  </strong>
-                </span>
-                <span aria-hidden="true" className="text-white/25">/</span>
-                <span>
-                  {bankAccounts.length} {bankAccounts.length === 1 ? 'conta' : 'contas'}
-                </span>
+                  </p>
+                  <span className="text-[11px] text-[#8B877E]">Capital guardado</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigateToTab('investments')}
+                  className="text-left sm:border-l sm:border-white/[0.08] sm:pl-5 group focus:outline-none"
+                >
+                  <span className="text-[11px] font-medium text-[#A39F95] group-hover:text-white transition block">
+                    Investimentos · {investmentPositions.length} {investmentPositions.length === 1 ? 'ativo' : 'ativos'}
+                  </span>
+                  <p className="mt-1 font-display text-xl sm:text-2xl font-semibold text-[#D4AF63] tabular-nums">
+                    {formatEuro(portfolioTotals.totalValue)}
+                  </p>
+                  <span className="text-[11px] font-mono text-[#8B877E] tabular-nums">
+                    {investmentPositions.length > 0
+                      ? `${portfolioTotals.unrealizedPnl >= 0 ? '+' : '−'}${formatEuro(Math.abs(portfolioTotals.unrealizedPnl))} (${portfolioTotals.unrealizedPnlPct >= 0 ? '+' : ''}${portfolioTotals.unrealizedPnlPct.toFixed(1)}%)`
+                      : 'Gerir carteira'}
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -549,6 +580,90 @@ export const Overview: React.FC<OverviewProps> = ({
           )}
         </section>
       </div>
+
+      {/* 4. Investments Portfolio Summary */}
+      {(investmentAccounts.length > 0 || investmentPositions.length > 0) && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-semibold text-[#141513] dark:text-[#F2EFE9]">
+              Carteira de investimentos
+            </h2>
+            <button
+              onClick={() => onNavigateToTab('investments')}
+              className="text-xs font-semibold text-[#6B6860] dark:text-[#9A968C] hover:text-[#141513] dark:hover:text-[#F2EFE9] transition inline-flex items-center gap-0.5"
+            >
+              <span>Gerir investimentos</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-[#E4E0D8] dark:border-white/[0.09] bg-white dark:bg-[#151817] divide-y divide-[#F0EDE5] dark:divide-white/[0.06]">
+            {investmentAccounts.map((acc) => {
+              const accPositions = investmentPositions.filter((p) => p.accountId === acc.id);
+              const accTotals = getPortfolioTotals([acc], accPositions);
+              const isGain = accTotals.unrealizedPnl >= 0;
+
+              return (
+                <div
+                  key={acc.id}
+                  className="px-5 py-4 flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <BankSymbol bankId={acc.brokerId} bankName={acc.brokerName} size={32} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#141513] dark:text-[#F2EFE9] truncate">
+                        {acc.name}
+                      </p>
+                      <p className="text-xs text-[#6B6860] dark:text-[#9A968C] font-mono tabular-nums mt-0.5">
+                        {acc.brokerName} · {accPositions.length}{' '}
+                        {accPositions.length === 1 ? 'posição' : 'posições'} · liq.{' '}
+                        {formatEuro(acc.cashBalance)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right font-mono tabular-nums shrink-0">
+                    <p className="text-sm font-semibold text-[#141513] dark:text-[#F2EFE9]">
+                      {formatEuro(accTotals.totalValue)}
+                    </p>
+                    <p
+                      className={`text-xs ${
+                        isGain
+                          ? 'text-[#0C6B4D] dark:text-[#34D399]'
+                          : 'text-[#C8372D] dark:text-rose-400'
+                      }`}
+                    >
+                      {accTotals.unrealizedPnl >= 0 ? '+' : '−'}
+                      {formatEuro(Math.abs(accTotals.unrealizedPnl))} (
+                      {accTotals.unrealizedPnlPct >= 0 ? '+' : ''}
+                      {accTotals.unrealizedPnlPct.toFixed(1)}%)
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+
+            {investmentAccounts.length === 0 &&
+              investmentPositions.slice(0, 4).map((pos) => {
+                const m = getPositionMetrics(pos);
+                return (
+                  <div
+                    key={pos.id}
+                    className="px-5 py-3.5 flex items-center justify-between gap-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#141513] dark:text-[#F2EFE9] truncate">
+                        {pos.symbol} · {pos.name}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold font-mono tabular-nums text-[#141513] dark:text-[#F2EFE9]">
+                      {formatEuro(m.marketValue)}
+                    </span>
+                  </div>
+                );
+              })}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

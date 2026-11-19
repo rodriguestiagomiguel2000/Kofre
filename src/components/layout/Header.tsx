@@ -16,6 +16,7 @@ const TAB_LABELS: Record<string, string> = {
   overview: 'Visão Geral',
   transactions: 'Movimentos',
   savings: 'Cofres de Poupança',
+  investments: 'Investimentos',
   banks: 'Bancos & Dados',
   analytics: 'Estatísticas',
 };

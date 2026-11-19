@@ -12,6 +12,7 @@ import { TransactionList } from './components/transactions/TransactionList';
 import { SavingsManager } from './components/savings/SavingsManager';
 import { BankConnectionHub } from './components/banks/BankConnectionHub';
 import { AnalyticsView } from './components/analytics/AnalyticsView';
+import { InvestmentsView } from './components/investments/InvestmentsView';
 import { TransactionModal } from './components/transactions/TransactionModal';
 import { OfflineBanner } from './components/common/OfflineBanner';
 import {
@@ -23,8 +24,11 @@ import {
   BankSyncConnection,
   TransactionType,
   CategoryRule,
+  InvestmentAccount,
+  InvestmentPosition,
 } from './types/finance';
 import { StorageService, buildCategories } from './services/storage';
+import { getPortfolioTotals } from './services/investments';
 import { useCloudSync } from './hooks/useCloudSync';
 import { makeSnapshot, Snapshot } from './services/cloudSync';
 import { applyRules, normalizeText } from './services/categoryRules';
@@ -40,7 +44,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<string>(() => {
     try {
       const tab = new URLSearchParams(window.location.search).get('tab');
-      if (tab && ['overview', 'transactions', 'savings', 'banks', 'analytics'].includes(tab)) {
+      if (tab && ['overview', 'transactions', 'savings', 'investments', 'banks', 'analytics'].includes(tab)) {
         return tab;
       }
     } catch {
@@ -102,6 +106,12 @@ export default function App() {
     StorageService.getBankConnections()
   );
   const [rules, setRules] = useState<CategoryRule[]>(() => StorageService.getRules());
+  const [investmentAccounts, setInvestmentAccounts] = useState<InvestmentAccount[]>(() =>
+    StorageService.getInvestmentAccounts()
+  );
+  const [investmentPositions, setInvestmentPositions] = useState<InvestmentPosition[]>(() =>
+    StorageService.getInvestmentPositions()
+  );
   const [ebSession, setEbSession] = useState<EBSession | null>(() => EnableBanking.getSession());
 
   // Sincronização automática entre aparelhos
@@ -113,6 +123,8 @@ export default function App() {
     connections,
     rules,
     customCategories,
+    investmentAccounts,
+    investmentPositions,
     ebSession,
   });
 
@@ -124,6 +136,8 @@ export default function App() {
     setConnections(snap.connections);
     setRules(snap.rules ?? []);
     setCustomCategories(snap.customCategories ?? []);
+    setInvestmentAccounts(snap.investmentAccounts ?? []);
+    setInvestmentPositions(snap.investmentPositions ?? []);
     setEbSession(snap.ebSession);
     EnableBanking.saveSession(snap.ebSession);
   };
@@ -227,6 +241,14 @@ export default function App() {
   useEffect(() => {
     StorageService.saveBudgets(budgets);
   }, [budgets]);
+
+  useEffect(() => {
+    StorageService.saveInvestmentAccounts(investmentAccounts);
+  }, [investmentAccounts]);
+
+  useEffect(() => {
+    StorageService.saveInvestmentPositions(investmentPositions);
+  }, [investmentPositions]);
 
   // Add new transaction
   const handleAddTransaction = (data: {
@@ -441,6 +463,87 @@ export default function App() {
     showToast(`${imported.length} movimentos importados para a conta!`);
   };
 
+  // Investments CRUD & Import
+  const handleAddInvestmentAccount = (accData: Omit<InvestmentAccount, 'id'>): InvestmentAccount => {
+    const newAcc: InvestmentAccount = {
+      ...accData,
+      id: `inv-acc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setInvestmentAccounts((prev) => [...prev, newAcc]);
+    showToast(`Corretora "${accData.name}" adicionada.`);
+    return newAcc;
+  };
+
+  const handleUpdateInvestmentAccount = (id: string, patch: Partial<InvestmentAccount>) => {
+    setInvestmentAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
+    showToast('Corretora atualizada.');
+  };
+
+  const handleDeleteInvestmentAccount = (id: string) => {
+    setInvestmentAccounts((prev) => prev.filter((a) => a.id !== id));
+    setInvestmentPositions((prev) => prev.filter((p) => p.accountId !== id));
+    showToast('Corretora e respetivas posições removidas.');
+  };
+
+  const handleAddInvestmentPosition = (posData: Omit<InvestmentPosition, 'id'>) => {
+    const newPos: InvestmentPosition = {
+      ...posData,
+      id: `inv-pos-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setInvestmentPositions((prev) => [newPos, ...prev]);
+    showToast(`Posição ${posData.symbol} adicionada.`);
+  };
+
+  const handleUpdateInvestmentPosition = (id: string, patch: Partial<InvestmentPosition>) => {
+    setInvestmentPositions((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+    showToast('Posição atualizada.');
+  };
+
+  const handleDeleteInvestmentPosition = (id: string) => {
+    setInvestmentPositions((prev) => prev.filter((p) => p.id !== id));
+    showToast('Posição removida.');
+  };
+
+  const handleImportInvestmentPositions = (
+    accountId: string,
+    imported: InvestmentPosition[],
+    replaceSource?: 'csv' | 'trading212',
+    cashUpdate?: { cashBalance: number; syncedAt: string; currency: string }
+  ) => {
+    setInvestmentPositions((prev) => {
+      const base = replaceSource
+        ? prev.filter((p) => !(p.accountId === accountId && p.source === replaceSource))
+        : prev;
+      const bySymbol = new Map<string, InvestmentPosition>();
+      for (const p of base) {
+        bySymbol.set(`${p.accountId}:${p.symbol.toUpperCase()}`, p);
+      }
+      for (const imp of imported) {
+        bySymbol.set(`${imp.accountId}:${imp.symbol.toUpperCase()}`, imp);
+      }
+      return Array.from(bySymbol.values());
+    });
+
+    if (cashUpdate) {
+      setInvestmentAccounts((prev) =>
+        prev.map((a) =>
+          a.id === accountId
+            ? {
+                ...a,
+                cashBalance: cashUpdate.cashBalance,
+                currency: cashUpdate.currency || a.currency,
+                isApiLinked: true,
+                apiProvider: 'trading212',
+                lastSyncedAt: cashUpdate.syncedAt,
+              }
+            : a
+        )
+      );
+    }
+
+    showToast(`${imported.length} posições guardadas na carteira.`);
+  };
+
   // Reset all application data (confirmation handled inline in UI)
   const handleResetAllData = () => {
     StorageService.resetAll();
@@ -451,6 +554,8 @@ export default function App() {
     setConnections([]);
     setRules([]);
     setCustomCategories([]);
+    setInvestmentAccounts([]);
+    setInvestmentPositions([]);
     setEbSession(null);
     EnableBanking.saveSession(null);
     showToast('Todos os dados foram removidos.');
@@ -465,6 +570,8 @@ export default function App() {
     setConnections(StorageService.getBankConnections());
     setRules(StorageService.getRules());
     setCustomCategories(StorageService.getCustomCategories());
+    setInvestmentAccounts(StorageService.getInvestmentAccounts());
+    setInvestmentPositions(StorageService.getInvestmentPositions());
     showToast('Backup restaurado com sucesso.');
   };
 
@@ -554,7 +661,11 @@ export default function App() {
 
   const checkingTotal = bankAccounts.reduce((sum, acc) => sum + acc.balance, 0);
   const savingsTotal = savingsAccounts.reduce((sum, acc) => sum + acc.currentAmount, 0);
-  const netWorth = checkingTotal + savingsTotal;
+  const investmentsTotal = useMemo(
+    () => getPortfolioTotals(investmentAccounts, investmentPositions).totalValue,
+    [investmentAccounts, investmentPositions]
+  );
+  const netWorth = checkingTotal + savingsTotal + investmentsTotal;
 
   return (
     <div className="min-h-screen bg-[#F5F3EE] dark:bg-[#0D0F0E] text-[#141513] dark:text-[#F2EFE9] flex selection:bg-[#0C6B4D]/15 selection:text-[#0C6B4D] dark:selection:bg-[#34D399]/20 dark:selection:text-[#34D399]">
@@ -565,6 +676,7 @@ export default function App() {
         netWorth={netWorth}
         checkingTotal={checkingTotal}
         savingsTotal={savingsTotal}
+        investmentsTotal={investmentsTotal}
         accountsCount={bankAccounts.length}
         theme={theme}
         onToggleTheme={handleToggleTheme}
@@ -590,6 +702,8 @@ export default function App() {
             <Overview
               bankAccounts={bankAccounts}
               savingsAccounts={savingsAccounts}
+              investmentAccounts={investmentAccounts}
+              investmentPositions={investmentPositions}
               transactions={transactions}
               categories={categories}
               budgets={budgets}
@@ -641,6 +755,20 @@ export default function App() {
               onDeleteSavings={handleDeleteSavings}
               onTransfer={handleTransferToSavings}
               onWithdraw={handleWithdrawFromSavings}
+            />
+          )}
+
+          {activeTab === 'investments' && (
+            <InvestmentsView
+              accounts={investmentAccounts}
+              positions={investmentPositions}
+              onAddAccount={handleAddInvestmentAccount}
+              onUpdateAccount={handleUpdateInvestmentAccount}
+              onDeleteAccount={handleDeleteInvestmentAccount}
+              onAddPosition={handleAddInvestmentPosition}
+              onUpdatePosition={handleUpdateInvestmentPosition}
+              onDeletePosition={handleDeleteInvestmentPosition}
+              onImportPositions={handleImportInvestmentPositions}
             />
           )}
 

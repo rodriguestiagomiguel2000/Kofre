@@ -89,3 +89,36 @@ export interface BankSyncConnection {
   lastSync: string;
   accountsLinkedCount: number;
 }
+
+export type AssetClass = 'etf' | 'stock' | 'crypto' | 'bond' | 'fund' | 'other';
+
+export interface InvestmentAccount {
+  id: string;
+  name: string;
+  brokerId: string; // 'trading212' | 'traderepublic' | 'degiro' | 'xtb' | 'ibkr' | 'manual'
+  brokerName: string;
+  cashBalance: number;
+  currency: string;
+  isApiLinked?: boolean;
+  apiProvider?: 'trading212';
+  lastSyncedAt?: string;
+  notes?: string;
+}
+
+export interface InvestmentPosition {
+  id: string;
+  accountId: string;
+  symbol: string;
+  apiTicker?: string;
+  name: string;
+  isin?: string;
+  assetClass: AssetClass;
+  quantity: number;
+  averagePrice: number;
+  currentPrice: number;
+  currency: string;
+  unrealizedPnl?: number;
+  source?: 'manual' | 'csv' | 'trading212';
+  updatedAt: string;
+}
+

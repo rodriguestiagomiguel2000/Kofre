@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, ArrowLeftRight, PiggyBank, Landmark, PieChart, Upload, Moon, Sun } from 'lucide-react';
+import { LayoutDashboard, ArrowLeftRight, PiggyBank, Landmark, PieChart, Upload, Moon, Sun, TrendingUp } from 'lucide-react';
 import { BankSymbol } from '../common/BankSymbol';
 
 interface SidebarProps {
@@ -8,6 +8,7 @@ interface SidebarProps {
   netWorth: number;
   checkingTotal: number;
   savingsTotal: number;
+  investmentsTotal: number;
   accountsCount: number;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -19,6 +20,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   netWorth,
   checkingTotal,
   savingsTotal,
+  investmentsTotal,
   accountsCount,
   theme,
   onToggleTheme,
@@ -27,6 +29,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'overview', label: 'Visão Geral', icon: LayoutDashboard },
     { id: 'transactions', label: 'Movimentos', icon: ArrowLeftRight },
     { id: 'savings', label: 'Poupanças', icon: PiggyBank },
+    { id: 'investments', label: 'Investimentos', icon: TrendingUp },
     { id: 'banks', label: 'Bancos & Dados', icon: Landmark },
     { id: 'analytics', label: 'Estatísticas', icon: PieChart },
   ];
@@ -100,6 +103,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="flex items-center justify-between text-[#6B6860] dark:text-[#9A968C]">
               <span>Poupanças</span>
               <span className="font-mono text-[#0C6B4D] dark:text-[#34D399] font-medium tabular-nums">{formatEuro(savingsTotal)}</span>
+            </div>
+            <div className="flex items-center justify-between text-[#6B6860] dark:text-[#9A968C]">
+              <span>Investimentos</span>
+              <span className="font-mono text-[#D4AF63] font-medium tabular-nums">{formatEuro(investmentsTotal)}</span>
             </div>
           </div>
         </div>
