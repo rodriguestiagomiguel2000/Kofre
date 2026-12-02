@@ -1,5 +1,6 @@
 import { BankAccount, BankSyncConnection, Transaction } from '../types/finance';
 import { categorize } from './bankSync';
+import { apiFetch } from './apiFetch';
 
 const SESSION_KEY = 'kofre_eb_session_v1';
 const STATE_KEY = 'kofre_eb_state_v1';
@@ -12,7 +13,7 @@ export interface EBSession {
 }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, init);
+  const res = await apiFetch(path, init);
   const text = await res.text();
   let data: any = {};
   try {

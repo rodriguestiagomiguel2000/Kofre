@@ -1,3 +1,4 @@
+import { SessionExpiredError, SESSION_EXPIRED_MESSAGE } from '../services/apiFetch';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CloudSync, Snapshot, hashSnapshot, isEmpty, mergeSnapshots } from '../services/cloudSync';
 
@@ -78,11 +79,14 @@ export function useCloudSync(snapshot: Snapshot, apply: (s: Snapshot) => void) {
         break;
       }
       setStatus({ state: 'synced', at: new Date().toISOString() });
-    } catch {
+    } catch (e) {
       setStatus((s) => ({
         ...s,
         state: 'error',
-        message: 'Sem ligação ao servidor, ou a sessão expirou. Recarrega a página.',
+        message:
+          e instanceof SessionExpiredError
+            ? SESSION_EXPIRED_MESSAGE
+            : 'Sem ligação ao servidor. Os dados ficam guardados neste aparelho e sincronizam quando voltar a ligação.',
       }));
     } finally {
       busy.current = false;

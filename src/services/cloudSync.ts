@@ -1,3 +1,4 @@
+import { apiFetch } from './apiFetch';
 import { BankAccount, BankSyncConnection, Budget, CategoryRule, InvestmentAccount, InvestmentPosition, SavingsAccount, Transaction, TransactionCategory } from '../types/finance';
 import type { EBSession } from './enableBanking';
 
@@ -117,7 +118,7 @@ export const CloudSync = {
   },
 
   async pull(): Promise<{ version: number; data: Snapshot | null }> {
-    const res = await fetch('/api/state', { headers: { Accept: 'application/json' } });
+    const res = await apiFetch('/api/state', { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`Servidor respondeu ${res.status}`);
     const json = await res.json();
     return { version: json.version ?? 0, data: json.data ? makeSnapshot(json.data) : null };
@@ -127,7 +128,7 @@ export const CloudSync = {
     baseVersion: number,
     data: Snapshot,
   ): Promise<{ ok: true; version: number } | { ok: false; version: number; data: Snapshot | null }> {
-    const res = await fetch('/api/state', {
+    const res = await apiFetch('/api/state', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ baseVersion, data }),

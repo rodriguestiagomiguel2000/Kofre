@@ -1,3 +1,4 @@
+import { apiFetch } from '../../services/apiFetch';
 import React, { useState, useEffect } from 'react';
 import {
   Plus,
@@ -80,7 +81,7 @@ export const BankConnectionHub: React.FC<BankConnectionHubProps> = ({
   }, [bankAccounts, importAccountId]);
 
   useEffect(() => {
-    fetch('/api/enablebanking/status')
+    apiFetch('/api/enablebanking/status')
       .then((res) => res.json())
       .then((data) => setServerApiConfigured(!!data.configured))
       .catch(() => setServerApiConfigured(false));

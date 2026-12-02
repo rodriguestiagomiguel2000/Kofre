@@ -1,3 +1,4 @@
+import { apiFetch } from '../../services/apiFetch';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Plus,
@@ -96,7 +97,7 @@ export const InvestmentsView: React.FC<InvestmentsViewProps> = ({
   );
 
   useEffect(() => {
-    fetch('/api/trading212/status')
+    apiFetch('/api/trading212/status')
       .then((r) => r.json())
       .then((data) => {
         setT212Status({
@@ -322,7 +323,7 @@ export const InvestmentsView: React.FC<InvestmentsViewProps> = ({
     setIsSyncingT212(true);
     setStatusBanner(null);
     try {
-      const res = await fetch('/api/trading212/sync', { method: 'POST' });
+      const res = await apiFetch('/api/trading212/sync', { method: 'POST' });
       const data = (await res.json()) as Trading212SyncPayload & { error?: string };
       if (!res.ok) {
         setStatusBanner({
